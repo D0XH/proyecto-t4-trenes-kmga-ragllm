@@ -1,0 +1,13 @@
+"alternativa","tren","tramo","inicio","fin","duracion","espera_tren","makespan","semilla","configuracion","tiempo_ejecucion"
+"B","T1","R1",0,10,10,0,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T2","R2",0,9,9,0,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T3","R3",0,10,10,0,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T5","R2",9,15,6,9,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T4","R1",10,24,14,10,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T1","R2",15,23,8,5,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T3","R2",23,30,7,13,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T1","R3",23,35,12,0,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T5","R1",24,33,9,9,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T4","R2",30,40,10,6,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T3","R1",33,44,11,3,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614
+"B","T2","R3",35,42,7,26,44,456,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",7.614

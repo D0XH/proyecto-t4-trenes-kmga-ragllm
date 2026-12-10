@@ -1,0 +1,11 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+src/LLM/faiss_index/
+src/LLM/base_pdf_gemini/
+*.log
+Rplots.pdf

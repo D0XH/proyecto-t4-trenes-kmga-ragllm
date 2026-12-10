@@ -1,0 +1,5 @@
+fecha_hora,id_alternativa_a,semilla_a,makespan_a,id_alternativa_b,semilla_b,makespan_b,eleccion,observacion
+2026-12-09 00:31:44,ALT-A-S123,123,44,ALT-B-S456,456,44,Alternativa A,Prueba funcional automatizada (2026-12-09 00:31:44)
+2026-12-09 02:14:48,ALT-A-S123,123,44,ALT-B-S456,456,44,Alternativa A,Prueba funcional automatizada (2026-12-09 02:14:48)
+2026-12-09 12:26:14,ALT-A-S123,123,44,ALT-B-S456,456,44,Alternativa A,Prueba funcional automatizada (2026-12-09 12:26:14)
+2026-12-09 16:56:10,ALT-A-S123,123,44,ALT-B-S456,456,44,Alternativa A,Prueba funcional automatizada (2026-12-09 16:56:10)

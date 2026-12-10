@@ -1,0 +1,495 @@
+{
+  "generado_en": "2026-12-09 16:55:53",
+  "parametros_kmga": {
+    "N": 20,
+    "G": 50,
+    "k_torneo": 3,
+    "k_clusters": 2,
+    "prop_aleatoria": 0.6,
+    "n_aleatorios": 12,
+    "n_kmeans_stpt": 8,
+    "permutacion_stpt_base": ["T5", "T4", "T2", "T3", "T1"],
+    "clusters": [
+      {
+        "cluster_id": 2,
+        "orden_stpt": 1,
+        "trenes": ["T5", "T4"],
+        "tiempo_total_promedio": 19.5,
+        "tiempos_totales": {
+          "T5": 15,
+          "T4": 24
+        }
+      },
+      {
+        "cluster_id": 1,
+        "orden_stpt": 2,
+        "trenes": ["T2", "T3", "T1"],
+        "tiempo_total_promedio": 24.67,
+        "tiempos_totales": {
+          "T2": 16,
+          "T3": 28,
+          "T1": 30
+        }
+      }
+    ],
+    "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)"
+  },
+  "red": {
+    "descripcion": "Estación A — R1 — Estación B — R2 — Estación C — R3 — Estación D",
+    "estaciones": ["Estación A", "Estación B", "Estación C", "Estación D"],
+    "tramos": ["R1", "R2", "R3"]
+  },
+  "instancia": [
+    {
+      "tren": "T1",
+      "ruta": "Expreso A -> D",
+      "sentido": "A -> D",
+      "secuencia_ops": "1, 2, 3",
+      "secuencia_tramos": "R1 -> R2 -> R3",
+      "R1": 10,
+      "R2": 8,
+      "R3": 12,
+      "tiempo_total": 30,
+      "_row": "T1"
+    },
+    {
+      "tren": "T2",
+      "ruta": "Local B -> D",
+      "sentido": "B -> D",
+      "secuencia_ops": "2, 3, 0",
+      "secuencia_tramos": "R2 -> R3",
+      "R1": 0,
+      "R2": 9,
+      "R3": 7,
+      "tiempo_total": 16,
+      "_row": "T2"
+    },
+    {
+      "tren": "T3",
+      "ruta": "Expreso D -> A (contraflujo)",
+      "sentido": "D -> A (contraflujo)",
+      "secuencia_ops": "3, 2, 1",
+      "secuencia_tramos": "R3 -> R2 -> R1",
+      "R1": 11,
+      "R2": 7,
+      "R3": 10,
+      "tiempo_total": 28,
+      "_row": "T3"
+    },
+    {
+      "tren": "T4",
+      "ruta": "Carga A -> C",
+      "sentido": "A -> C",
+      "secuencia_ops": "1, 2, 0",
+      "secuencia_tramos": "R1 -> R2",
+      "R1": 14,
+      "R2": 10,
+      "R3": 0,
+      "tiempo_total": 24,
+      "_row": "T4"
+    },
+    {
+      "tren": "T5",
+      "ruta": "Local C -> A (contraflujo)",
+      "sentido": "C -> A (contraflujo)",
+      "secuencia_ops": "2, 1, 0",
+      "secuencia_tramos": "R2 -> R1",
+      "R1": 9,
+      "R2": 6,
+      "R3": 0,
+      "tiempo_total": 15,
+      "_row": "T5"
+    }
+  ],
+  "control_semillas": {
+    "semilla_A": 123,
+    "semilla_solicitada_B": 456,
+    "semilla_final_B": 456,
+    "semillas_intentadas_B": 456,
+    "horarios_distintos": true
+  },
+  "comparativa": {
+    "makespan_A": 44,
+    "makespan_B": 44,
+    "diferencia_makespan": 0,
+    "horario_mas_corto": "EMPATE"
+  },
+  "alternativa_A": {
+    "id": "ALT-A-S123",
+    "alternativa": "A",
+    "semilla": 123,
+    "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+    "tiempo_ejecucion": 7.362,
+    "makespan": 44,
+    "espera_total": 61,
+    "tm_final": {
+      "R1": 44,
+      "R2": 40,
+      "R3": 35
+    },
+    "tj_final": {
+      "T1": 35,
+      "T2": 22,
+      "T3": 44,
+      "T4": 40,
+      "T5": 33
+    },
+    "validacion": {
+      "valido": true,
+      "secuencias_ok": true,
+      "duraciones_ok": true,
+      "sin_traslapes_ok": true,
+      "makespan_ok": true,
+      "makespan_verificado": 44,
+      "total_operaciones": 12,
+      "errores": []
+    },
+    "operaciones": [
+      {
+        "alternativa": "A",
+        "tren": "T1",
+        "tramo": "R1",
+        "inicio": 0,
+        "fin": 10,
+        "duracion": 10,
+        "espera_tren": 0,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T5",
+        "tramo": "R2",
+        "inicio": 0,
+        "fin": 6,
+        "duracion": 6,
+        "espera_tren": 0,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T3",
+        "tramo": "R3",
+        "inicio": 0,
+        "fin": 10,
+        "duracion": 10,
+        "espera_tren": 0,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T2",
+        "tramo": "R2",
+        "inicio": 6,
+        "fin": 15,
+        "duracion": 9,
+        "espera_tren": 6,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T4",
+        "tramo": "R1",
+        "inicio": 10,
+        "fin": 24,
+        "duracion": 14,
+        "espera_tren": 10,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T1",
+        "tramo": "R2",
+        "inicio": 15,
+        "fin": 23,
+        "duracion": 8,
+        "espera_tren": 5,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T2",
+        "tramo": "R3",
+        "inicio": 15,
+        "fin": 22,
+        "duracion": 7,
+        "espera_tren": 0,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T3",
+        "tramo": "R2",
+        "inicio": 23,
+        "fin": 30,
+        "duracion": 7,
+        "espera_tren": 13,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T1",
+        "tramo": "R3",
+        "inicio": 23,
+        "fin": 35,
+        "duracion": 12,
+        "espera_tren": 0,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T5",
+        "tramo": "R1",
+        "inicio": 24,
+        "fin": 33,
+        "duracion": 9,
+        "espera_tren": 18,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T4",
+        "tramo": "R2",
+        "inicio": 30,
+        "fin": 40,
+        "duracion": 10,
+        "espera_tren": 6,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      },
+      {
+        "alternativa": "A",
+        "tren": "T3",
+        "tramo": "R1",
+        "inicio": 33,
+        "fin": 44,
+        "duracion": 11,
+        "espera_tren": 3,
+        "makespan": 44,
+        "semilla": 123,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.362
+      }
+    ]
+  },
+  "alternativa_B": {
+    "id": "ALT-B-S456",
+    "alternativa": "B",
+    "semilla": 456,
+    "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+    "tiempo_ejecucion": 7.614,
+    "makespan": 44,
+    "espera_total": 81,
+    "tm_final": {
+      "R1": 44,
+      "R2": 40,
+      "R3": 42
+    },
+    "tj_final": {
+      "T1": 35,
+      "T2": 42,
+      "T3": 44,
+      "T4": 40,
+      "T5": 33
+    },
+    "validacion": {
+      "valido": true,
+      "secuencias_ok": true,
+      "duraciones_ok": true,
+      "sin_traslapes_ok": true,
+      "makespan_ok": true,
+      "makespan_verificado": 44,
+      "total_operaciones": 12,
+      "errores": []
+    },
+    "operaciones": [
+      {
+        "alternativa": "B",
+        "tren": "T1",
+        "tramo": "R1",
+        "inicio": 0,
+        "fin": 10,
+        "duracion": 10,
+        "espera_tren": 0,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T2",
+        "tramo": "R2",
+        "inicio": 0,
+        "fin": 9,
+        "duracion": 9,
+        "espera_tren": 0,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T3",
+        "tramo": "R3",
+        "inicio": 0,
+        "fin": 10,
+        "duracion": 10,
+        "espera_tren": 0,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T5",
+        "tramo": "R2",
+        "inicio": 9,
+        "fin": 15,
+        "duracion": 6,
+        "espera_tren": 9,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T4",
+        "tramo": "R1",
+        "inicio": 10,
+        "fin": 24,
+        "duracion": 14,
+        "espera_tren": 10,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T1",
+        "tramo": "R2",
+        "inicio": 15,
+        "fin": 23,
+        "duracion": 8,
+        "espera_tren": 5,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T3",
+        "tramo": "R2",
+        "inicio": 23,
+        "fin": 30,
+        "duracion": 7,
+        "espera_tren": 13,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T1",
+        "tramo": "R3",
+        "inicio": 23,
+        "fin": 35,
+        "duracion": 12,
+        "espera_tren": 0,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T5",
+        "tramo": "R1",
+        "inicio": 24,
+        "fin": 33,
+        "duracion": 9,
+        "espera_tren": 9,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T4",
+        "tramo": "R2",
+        "inicio": 30,
+        "fin": 40,
+        "duracion": 10,
+        "espera_tren": 6,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T3",
+        "tramo": "R1",
+        "inicio": 33,
+        "fin": 44,
+        "duracion": 11,
+        "espera_tren": 3,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      },
+      {
+        "alternativa": "B",
+        "tren": "T2",
+        "tramo": "R3",
+        "inicio": 35,
+        "fin": 42,
+        "duracion": 7,
+        "espera_tren": 26,
+        "makespan": 44,
+        "semilla": 456,
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
+        "tiempo_ejecucion": 7.614
+      }
+    ]
+  }
+}
