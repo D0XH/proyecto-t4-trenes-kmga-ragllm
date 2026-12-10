@@ -4,7 +4,7 @@
 - **Semilla utilizada:** `123`
 - **Configuración del algoritmo:** `KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)`
 - **Parámetros:** `N = 20`, `G = 50`, `k_torneo = 3`, `k = 2`
-- **Tiempo de ejecución (s):** `7.3620`
+- **Tiempo de ejecución (s):** `13.6080`
 - **Makespan total (Cmax):** `44` minutos
 - **Validación estricta de factibilidad:** `VÁLIDO` (secuencias=TRUE, duraciones=TRUE, sin_traslapes=TRUE, makespan=TRUE)
 

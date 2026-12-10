@@ -18,13 +18,13 @@ suppressPackageStartupMessages({
 # ------------------------------------------------------------------------------
 # PARÁMETROS FIJOS DEL PROYECTO (KM-GA)
 # ------------------------------------------------------------------------------
-N_TRENES       <- 5L
-N_TRAMOS       <- 3L
-N_INDIVIDUOS   <- 20L     # N
-M_GENERACIONES <- 50L     # G
-K_TORNEO       <- 3L      # k torneo
-K_CLUSTERS     <- 2L      # k K-Means
-PROP_ALEATORIA <- 0.60    # 60% aleatorio (12) + 40% K-Means + STPT (8)
+N_TRENES <- 5L
+N_TRAMOS <- 3L
+N_INDIVIDUOS <- 20L # N
+M_GENERACIONES <- 50L # G
+K_TORNEO <- 3L # k torneo
+K_CLUSTERS <- 2L # k K-Means
+PROP_ALEATORIA <- 0.60 # 60% aleatorio (12) + 40% K-Means + STPT (8)
 
 CONFIG_DESC <- "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)"
 
@@ -55,26 +55,26 @@ TRENES_META <- data.frame(
 
 # Secuencia de operaciones (tramos requeridos por cada tren; 0 = relleno)
 secuencia_ops <- matrix(c(
-  1L, 2L, 3L,   # T1: R1 -> R2 -> R3
-  2L, 3L, 0L,   # T2: R2 -> R3
-  3L, 2L, 1L,   # T3: R3 -> R2 -> R1
-  1L, 2L, 0L,   # T4: R1 -> R2
-  2L, 1L, 0L    # T5: R2 -> R1
+  1L, 2L, 3L, # T1: R1 -> R2 -> R3
+  2L, 3L, 0L, # T2: R2 -> R3
+  3L, 2L, 1L, # T3: R3 -> R2 -> R1
+  1L, 2L, 0L, # T4: R1 -> R2
+  2L, 1L, 0L # T5: R2 -> R1
 ), nrow = N_TRENES, byrow = TRUE)
 
 # Tiempos de ocupación por tramo en minutos (tren x tramo R1..R3)
 tiempos_ops <- matrix(c(
   # R1, R2, R3
-  10,  8, 12,   # T1 (total 30 min)
-   0,  9,  7,   # T2 (total 16 min)
-  11,  7, 10,   # T3 (total 28 min)
-  14, 10,  0,   # T4 (total 24 min)
-   9,  6,  0    # T5 (total 15 min)
+  10, 8, 12, # T1 (total 30 min)
+  0, 9, 7, # T2 (total 16 min)
+  11, 7, 10, # T3 (total 28 min)
+  14, 10, 0, # T4 (total 24 min)
+  9, 6, 0 # T5 (total 15 min)
 ), nrow = N_TRENES, byrow = TRUE)
 
 rownames(secuencia_ops) <- TRENES_META$tren
-rownames(tiempos_ops)   <- TRENES_META$tren
-colnames(tiempos_ops)   <- c("R1", "R2", "R3")
+rownames(tiempos_ops) <- TRENES_META$tren
+colnames(tiempos_ops) <- c("R1", "R2", "R3")
 
 # Validación básica de consistencia de la instancia
 for (j in seq_len(N_TRENES)) {
@@ -88,7 +88,9 @@ for (j in seq_len(N_TRENES)) {
 # UTILIDADES SEGURAS
 # ------------------------------------------------------------------------------
 sample_seguro <- function(x) {
-  if (length(x) <= 1L) return(x)
+  if (length(x) <= 1L) {
+    return(x)
+  }
   sample(x)
 }
 
@@ -167,8 +169,8 @@ decodificar_evaluar <- function(cromosoma, tiempos, secuencias) {
   n_tramos_loc <- nrow(cromosoma)
   n_trenes_loc <- ncol(cromosoma)
 
-  Tm <- rep(0, n_tramos_loc)  # tiempo de liberación de cada tramo R1..R3
-  Tj <- rep(0, n_trenes_loc)  # tiempo de liberación de cada tren T1..T5
+  Tm <- rep(0, n_tramos_loc) # tiempo de liberación de cada tramo R1..R3
+  Tj <- rep(0, n_trenes_loc) # tiempo de liberación de cada tren T1..T5
 
   names(Tm) <- paste0("R", seq_len(n_tramos_loc))
   names(Tj) <- paste0("T", seq_len(n_trenes_loc))
@@ -462,8 +464,10 @@ validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado)
   ops_esperadas <- sum(secuencias != 0L)
   if (nrow(calendario) != ops_esperadas) {
     secuencias_ok <- FALSE
-    errores <- c(errores, sprintf("Número de operaciones (%d) distinto al esperado (%d).",
-                                  nrow(calendario), ops_esperadas))
+    errores <- c(errores, sprintf(
+      "Número de operaciones (%d) distinto al esperado (%d).",
+      nrow(calendario), ops_esperadas
+    ))
   }
 
   for (t in seq_len(nrow(secuencias))) {
@@ -473,8 +477,10 @@ validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado)
 
     if (!identical(as.integer(sub_t$Tramo_id), ruta_esperada)) {
       secuencias_ok <- FALSE
-      errores <- c(errores, sprintf("T%d no respeta la secuencia de tramos (%s).",
-                                    t, paste(ruta_esperada, collapse = ",")))
+      errores <- c(errores, sprintf(
+        "T%d no respeta la secuencia de tramos (%s).",
+        t, paste(ruta_esperada, collapse = ",")
+      ))
     }
 
     if (nrow(sub_t) > 1L) {
@@ -499,8 +505,8 @@ validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado)
     dur_calc <- calendario$TFin[i] - calendario$TInicio[i]
 
     if (calendario$TInicio[i] < 0 || dur_esp <= 0 ||
-        abs(dur_calc - dur_esp) > 1e-9 ||
-        abs(calendario$Duracion[i] - dur_esp) > 1e-9) {
+      abs(dur_calc - dur_esp) > 1e-9 ||
+      abs(calendario$Duracion[i] - dur_esp) > 1e-9) {
       duraciones_ok <- FALSE
       errores <- c(errores, sprintf(
         "Duración inválida en T%d-R%d: inicio=%.2f, fin=%.2f, esperada=%.2f.",
@@ -735,7 +741,9 @@ ejecutar_kmga <- function(semilla) {
 # COMPARACIÓN EXACTA ENTRE DOS CALENDARIOS
 # ------------------------------------------------------------------------------
 horarios_son_iguales <- function(calA, calB) {
-  if (nrow(calA) != nrow(calB)) return(FALSE)
+  if (nrow(calA) != nrow(calB)) {
+    return(FALSE)
+  }
 
   ordA <- calA[order(calA$Tren_id, calA$Tramo_id, calA$TInicio, calA$TFin), , drop = FALSE]
   ordB <- calB[order(calB$Tren_id, calB$Tramo_id, calB$TInicio, calB$TFin), , drop = FALSE]
@@ -768,7 +776,7 @@ construir_plot_gantt <- function(calendario, makespan, semilla, etiqueta_alt, xl
 
   df <- calendario
   df$Tramo <- factor(df$Tramo, levels = c("R3", "R2", "R1"))
-  df$Tren  <- factor(df$Tren, levels = c("T1", "T2", "T3", "T4", "T5"))
+  df$Tren <- factor(df$Tren, levels = c("T1", "T2", "T3", "T4", "T5"))
   df$y_num <- as.numeric(df$Tramo)
   df$etiqueta <- sprintf("%s\n[%g-%g]", df$Tren, df$TInicio, df$TFin)
 
@@ -897,6 +905,7 @@ formatear_df_export <- function(res, alt_label) {
     fin = cal$TFin,
     duracion = cal$Duracion,
     espera_tren = cal$Espera_tren,
+    fin_tren = as.numeric(res$Tj_final[cal$Tren]),
     makespan = rep(res$makespan, nrow(cal)),
     semilla = rep(res$semilla, nrow(cal)),
     configuracion = rep(res$configuracion, nrow(cal)),
@@ -926,9 +935,11 @@ escribir_markdown_alternativa <- function(res, alt_label, ruta_md) {
     sprintf("- **Parámetros:** `N = %d`, `G = %d`, `k_torneo = %d`, `k = %d`", N_INDIVIDUOS, M_GENERACIONES, K_TORNEO, K_CLUSTERS),
     sprintf("- **Tiempo de ejecución (s):** `%.4f`", res$tiempo_ejecucion),
     sprintf("- **Makespan total (Cmax):** `%g` minutos", res$makespan),
-    sprintf("- **Validación estricta de factibilidad:** `%s` (secuencias=%s, duraciones=%s, sin_traslapes=%s, makespan=%s)",
-            ifelse(val$valido, "VÁLIDO", "INVÁLIDO"),
-            val$secuencias_ok, val$duraciones_ok, val$sin_traslapes_ok, val$makespan_ok),
+    sprintf(
+      "- **Validación estricta de factibilidad:** `%s` (secuencias=%s, duraciones=%s, sin_traslapes=%s, makespan=%s)",
+      ifelse(val$valido, "VÁLIDO", "INVÁLIDO"),
+      val$secuencias_ok, val$duraciones_ok, val$sin_traslapes_ok, val$makespan_ok
+    ),
     "",
     sprintf("## Tabla de programación — Alternativa %s", alt_label),
     "",
@@ -996,16 +1007,20 @@ escribir_markdown_comparativa <- function(resA, resB, semilla_solicitada_B, semi
     sprintf("| Makespan (Cmax) | %g min | %g min |", cmaxA, cmaxB),
     sprintf("| Tiempo de ejecución | %.4f s | %.4f s |", resA$tiempo_ejecucion, resB$tiempo_ejecucion),
     sprintf("| Espera acumulada de trenes | %g min | %g min |", espera_total_A, espera_total_B),
-    sprintf("| Validación estricta (0 traslapes) | %s | %s |",
-            ifelse(resA$validacion$valido, "VÁLIDO", "INVÁLIDO"),
-            ifelse(resB$validacion$valido, "VÁLIDO", "INVÁLIDO")),
+    sprintf(
+      "| Validación estricta (0 traslapes) | %s | %s |",
+      ifelse(resA$validacion$valido, "VÁLIDO", "INVÁLIDO"),
+      ifelse(resB$validacion$valido, "VÁLIDO", "INVÁLIDO")
+    ),
     "",
     "## Comparación de tiempo de finalización (Makespan)",
     "",
     sprintf("- **Resultado de comparación temporal:** %s", ganador_tiempo),
     sprintf("- **Diferencia absoluta de makespan:** `%g` minutos.", diff_cmax),
-    sprintf("- **Control automático de semillas para B:** semilla solicitada = `%d`; semilla final utilizada = `%d`; semillas evaluadas = `%s`.",
-            semilla_solicitada_B, resB$semilla, paste(semillas_intentadas_B, collapse = ", ")),
+    sprintf(
+      "- **Control automático de semillas para B:** semilla solicitada = `%d`; semilla final utilizada = `%d`; semillas evaluadas = `%s`.",
+      semilla_solicitada_B, resB$semilla, paste(semillas_intentadas_B, collapse = ", ")
+    ),
     "",
     "## Tiempo de finalización por tren (minutos)",
     "",
@@ -1026,9 +1041,9 @@ escribir_markdown_comparativa <- function(resA, resB, semilla_solicitada_B, semi
 # EJECUCIÓN COMPLETA Y EXPORTACIÓN
 # ------------------------------------------------------------------------------
 ejecutar_y_exportar <- function(semillaA = 123L, semillaB = 456L, root = ".") {
-  dir_datos  <- file.path(root, "datos")
+  dir_datos <- file.path(root, "datos")
   dir_corpus <- file.path(root, "corpus")
-  dir_img    <- file.path(root, "src", "static", "images")
+  dir_img <- file.path(root, "src", "static", "images")
 
   dir.create(dir_datos, recursive = TRUE, showWarnings = FALSE)
   dir.create(dir_corpus, recursive = TRUE, showWarnings = FALSE)
@@ -1166,12 +1181,18 @@ ejecutar_y_exportar <- function(semillaA = 123L, semillaB = 456L, root = ".") {
   )
 
   cat("\n=== RESUMEN KM-GA TRENES ===\n")
-  cat(sprintf("Alternativa A -> Semilla: %d | Cmax: %g min | Tiempo: %.4fs | Válido: %s\n",
-              resA$semilla, resA$makespan, resA$tiempo_ejecucion, resA$validacion$valido))
-  cat(sprintf("Alternativa B -> Semilla: %d | Cmax: %g min | Tiempo: %.4fs | Válido: %s\n",
-              resB$semilla, resB$makespan, resB$tiempo_ejecucion, resB$validacion$valido))
-  cat(sprintf("Diferencia de Cmax: %g min | Horarios distintos: %s\n",
-              diff_cmax, !horarios_son_iguales(resA$calendario, resB$calendario)))
+  cat(sprintf(
+    "Alternativa A -> Semilla: %d | Cmax: %g min | Tiempo: %.4fs | Válido: %s\n",
+    resA$semilla, resA$makespan, resA$tiempo_ejecucion, resA$validacion$valido
+  ))
+  cat(sprintf(
+    "Alternativa B -> Semilla: %d | Cmax: %g min | Tiempo: %.4fs | Válido: %s\n",
+    resB$semilla, resB$makespan, resB$tiempo_ejecucion, resB$validacion$valido
+  ))
+  cat(sprintf(
+    "Diferencia de Cmax: %g min | Horarios distintos: %s\n",
+    diff_cmax, !horarios_son_iguales(resA$calendario, resB$calendario)
+  ))
 
   invisible(resumen_json)
 }

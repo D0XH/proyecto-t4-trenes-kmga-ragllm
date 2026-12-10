@@ -1,333 +1,317 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>KM-GA Ferrocarril + RAG-LLM (Gemini)</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="{{ url_for('static', filename='css/styles.css') }}"
-    />
-  </head>
-  <body>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="brand">
-          <div class="brand-icon" aria-hidden="true">🚆</div>
-          <div>
-            <h1>Control Ferroviario KM-GA &amp; Asistente RAG-LLM</h1>
-            <p class="subtitle">
-              Optimización en R (5 Trenes × 3 Tramos de Vía Única) + Consulta Documental con FAISS &amp; Gemini API
-            </p>
-          </div>
-        </div>
-        <div class="status-pills">
-          <span id="pill-r-status" class="pill pill-neutral">Motor R: cargando...</span>
-          <span id="pill-gemini-status" class="pill pill-neutral">Gemini API: verificando...</span>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KM-GA Ferrocarril + RAG-LLM (Gemini)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🚆</div>
+        <div>
+          <h1>Control Ferroviario KM-GA &amp; Asistente RAG-LLM</h1>
+          <p class="subtitle">
+            Optimización en R (5 Trenes × 3 Tramos de Vía Única) + Consulta Documental con FAISS &amp; Gemini API
+          </p>
         </div>
       </div>
-      <nav class="section-nav">
-        <a href="#sec-instancia">1. Red e Instancia KM-GA</a>
-        <a href="#sec-gantt">2. Gantt Comparativo</a>
-        <a href="#sec-rag">3. Consultas RAG-LLM</a>
-        <a href="#sec-preferencias">4. Preferencia del Operador</a>
-      </nav>
-    </header>
+      <div class="status-pills">
+        <span id="pill-r-status" class="pill pill-neutral">Motor R: cargando...</span>
+        <span id="pill-gemini-status" class="pill pill-neutral">Gemini API: verificando...</span>
+      </div>
+    </div>
+    <nav class="section-nav">
+      <a href="#sec-instancia">1. Red e Instancia KM-GA</a>
+      <a href="#sec-gantt">2. Gantt Comparativo</a>
+      <a href="#sec-rag">3. Consultas RAG-LLM</a>
+      <a href="#sec-preferencias">4. Preferencia del Operador</a>
+    </nav>
+  </header>
 
-    <main class="container">
-      <!-- SECCIÓN 1: RED, INSTANCIA Y EJECUCIÓN KM-GA -->
-      <section id="sec-instancia" class="card">
-        <div class="card-header">
-          <div>
-            <h2>1. Red Lineal, Instancia y Motor KM-GA (R)</h2>
-            <p class="muted">
-              Corredor bidireccional de vía única (capacidad máxima: 1 tren simultáneo por tramo).
-            </p>
-          </div>
-          <form id="kmga-form" class="seed-controls">
-            <label>
-              Semilla A
-              <input type="number" id="input-semilla-a" value="123" min="1" required />
-            </label>
-            <label>
-              Semilla B
-              <input type="number" id="input-semilla-b" value="456" min="1" required />
-            </label>
-            <button type="submit" id="btn-regenerar" class="btn btn-primary">
-              Regenerar Horarios (R)
-            </button>
-          </form>
+  <main class="container">
+    <!-- SECCIÓN 1: RED, INSTANCIA Y EJECUCIÓN KM-GA -->
+    <section id="sec-instancia" class="card">
+      <div class="card-header">
+        <div>
+          <h2>1. Red Lineal, Instancia y Motor KM-GA (R)</h2>
+          <p class="muted">
+            Corredor bidireccional de vía única (capacidad máxima: 1 tren simultáneo por tramo).
+          </p>
         </div>
-
-        <div id="kmga-feedback" class="feedback hidden"></div>
-
-        <!-- Diagrama de red lineal -->
-        <div class="rail-network" aria-label="Red lineal ferroviaria">
-          <div class="station"><span>Estación A</span></div>
-          <div class="track"><strong>R1</strong><small>vía única</small></div>
-          <div class="station"><span>Estación B</span></div>
-          <div class="track"><strong>R2</strong><small>vía única</small></div>
-          <div class="station"><span>Estación C</span></div>
-          <div class="track"><strong>R3</strong><small>vía única</small></div>
-          <div class="station"><span>Estación D</span></div>
-        </div>
-
-        <!-- Parámetros y tabla de instancia -->
-        <div class="grid-two-asymmetric">
-          <div class="subpanel">
-            <h3>Instancia Fija (5 Trenes × 3 Tramos)</h3>
-            <div class="table-wrap">
-              <table id="tabla-instancia">
-                <thead>
-                  <tr>
-                    <th>Tren</th>
-                    <th>Ruta y sentido</th>
-                    <th>secuencia_ops</th>
-                    <th>R1 (min)</th>
-                    <th>R2 (min)</th>
-                    <th>R3 (min)</th>
-                    <th>Total</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="subpanel">
-            <h3>Configuración Fija KM-GA</h3>
-            <ul id="lista-parametros" class="kv-list"></ul>
-            <h4>Clústeres K-Means (k = 2) + Regla STPT</h4>
-            <div id="clusters-info" class="clusters-grid"></div>
-          </div>
-        </div>
-
-        <!-- Tarjetas resumen Alternativa A vs Alternativa B -->
-        <div class="grid-two" id="tarjetas-alternativas">
-          <article class="alt-card" id="card-alt-a">
-            <div class="alt-card-head">
-              <div>
-                <span class="alt-badge alt-a">Alternativa A</span>
-                <h3 id="title-alt-a">Semilla —</h3>
-              </div>
-              <div class="cmax-box">
-                <small>Makespan (Cmax)</small>
-                <strong id="cmax-alt-a">— min</strong>
-              </div>
-            </div>
-            <div id="meta-alt-a" class="alt-meta"></div>
-            <div id="validacion-alt-a" class="validation-row"></div>
-          </article>
-
-          <article class="alt-card" id="card-alt-b">
-            <div class="alt-card-head">
-              <div>
-                <span class="alt-badge alt-b">Alternativa B</span>
-                <h3 id="title-alt-b">Semilla —</h3>
-              </div>
-              <div class="cmax-box">
-                <small>Makespan (Cmax)</small>
-                <strong id="cmax-alt-b">— min</strong>
-              </div>
-            </div>
-            <div id="meta-alt-b" class="alt-meta"></div>
-            <div id="validacion-alt-b" class="validation-row"></div>
-          </article>
-        </div>
-
-        <!-- Tablas detalladas de programación -->
-        <div class="tabs-bar">
-          <button type="button" class="tab-btn active" data-table-tab="ambas">Ver Tablas A y B</button>
-          <button type="button" class="tab-btn" data-table-tab="A">Solo Alternativa A</button>
-          <button type="button" class="tab-btn" data-table-tab="B">Solo Alternativa B</button>
-        </div>
-        <div id="contenedor-tablas-horarios" class="grid-two">
-          <div class="subpanel" id="panel-tabla-a">
-            <h3>Programación Detallada — Alternativa A</h3>
-            <div class="table-wrap">
-              <table id="tabla-horario-a">
-                <thead>
-                  <tr>
-                    <th>Alt</th>
-                    <th>Tren</th>
-                    <th>Tramo</th>
-                    <th>Inicio</th>
-                    <th>Fin</th>
-                    <th>Duración</th>
-                    <th>Espera</th>
-                    <th>Cmax</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-          <div class="subpanel" id="panel-tabla-b">
-            <h3>Programación Detallada — Alternativa B</h3>
-            <div class="table-wrap">
-              <table id="tabla-horario-b">
-                <thead>
-                  <tr>
-                    <th>Alt</th>
-                    <th>Tren</th>
-                    <th>Tramo</th>
-                    <th>Inicio</th>
-                    <th>Fin</th>
-                    <th>Duración</th>
-                    <th>Espera</th>
-                    <th>Cmax</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- SECCIÓN 2: DIAGRAMAS DE GANTT COMPARATIVOS -->
-      <section id="sec-gantt" class="card">
-        <div class="card-header">
-          <div>
-            <h2>2. Diagramas de Gantt Comparativos (Horario A vs. Horario B)</h2>
-            <p id="resumen-comparativo-texto" class="muted">
-              Comparación temporal de ocupación de tramos, esperas y makespan (Cmax).
-            </p>
-          </div>
-          <div class="tabs-bar compact">
-            <button type="button" class="tab-btn active" data-gantt-tab="interactivo">Gantt Interactivo (SVG)</button>
-            <button type="button" class="tab-btn" data-gantt-tab="r_comparativo">PNG Generado en R (A vs B)</button>
-            <button type="button" class="tab-btn" data-gantt-tab="r_individuales">PNGs Individuales (R)</button>
-          </div>
-        </div>
-
-        <div id="gantt-view-interactivo" class="gantt-panel">
-          <div id="svg-gantt-legend" class="gantt-legend"></div>
-          <div id="svg-gantt-container" class="svg-gantt-stack"></div>
-        </div>
-
-        <div id="gantt-view-r-comparativo" class="gantt-panel hidden">
-          <img id="img-gantt-comparativo" class="gantt-img" alt="Diagrama de Gantt Comparativo generado en R" />
-        </div>
-
-        <div id="gantt-view-r-individuales" class="gantt-panel hidden">
-          <div class="grid-two">
-            <img id="img-gantt-a" class="gantt-img" alt="Gantt Alternativa A generado en R" />
-            <img id="img-gantt-b" class="gantt-img" alt="Gantt Alternativa B generado en R" />
-          </div>
-        </div>
-      </section>
-
-      <!-- SECCIÓN 3: MÓDULO DE CONSULTAS RAG-LLM -->
-      <section id="sec-rag" class="card">
-        <div class="card-header">
-          <div>
-            <h2>3. Consultas RAG-LLM (FAISS + API de Gemini)</h2>
-            <p class="muted">
-              Respuestas basadas estrictamente en los documentos indexados del corpus, con cita de fuente y sin recomendaciones subjetivas.
-            </p>
-          </div>
-          <div id="corpus-badges" class="corpus-badges"></div>
-        </div>
-
-        <div class="quick-prompts">
-          <span>Consultas sugeridas:</span>
-          <button type="button" class="chip-btn" data-prompt="¿Cuál es la ruta de T1?">¿Cuál es la ruta de T1?</button>
-          <button type="button" class="chip-btn" data-prompt="¿Qué horario termina antes y por cuántos minutos?">¿Qué horario termina antes y por cuántos minutos?</button>
-          <button type="button" class="chip-btn" data-prompt="¿Cuál es la demanda de pasajeros?">¿Cuál es la demanda de pasajeros?</button>
-          <button type="button" class="chip-btn" data-prompt="¿Cómo funciona la inicialización K-Means y STPT del algoritmo KM-GA?">Inicialización K-Means + STPT</button>
-        </div>
-
-        <div id="chat-messages" class="chat-box" aria-live="polite">
-          <div class="msg msg-bot">
-            <div class="msg-body">
-              Hola. Soy el asistente RAG-LLM ferroviario. Puedo responder preguntas sobre la red, rutas, tiempos, horarios A y B y su comparativa usando únicamente el corpus cargado.
-            </div>
-          </div>
-        </div>
-
-        <form id="chat-form" class="chat-form">
-          <input
-            type="text"
-            id="chat-input"
-            placeholder="Escribe una consulta sobre la red, los trenes o los horarios A y B..."
-            required
-          />
-          <button type="submit" id="btn-enviar-chat" class="btn btn-primary">Consultar</button>
+        <form id="kmga-form" class="seed-controls">
+          <label>
+            Semilla A
+            <input type="number" id="input-semilla-a" value="123" min="1" required />
+          </label>
+          <label>
+            Semilla B
+            <input type="number" id="input-semilla-b" value="456" min="1" required />
+          </label>
+          <button type="submit" id="btn-regenerar" class="btn btn-primary">
+            Regenerar Horarios (R)
+          </button>
         </form>
-      </section>
+      </div>
 
-      <!-- SECCIÓN 4: REGISTRO DE PREFERENCIA DEL USUARIO -->
-      <section id="sec-preferencias" class="card">
-        <div class="card-header">
-          <div>
-            <h2>4. Registro de Preferencia del Usuario</h2>
-            <p class="muted">
-              Registra la elección del operador respecto a los horarios vigentes en <code>preferencias_usuario.csv</code>.
-            </p>
+      <div id="kmga-feedback" class="feedback hidden"></div>
+
+      <!-- Diagrama de red lineal -->
+      <div class="rail-network" aria-label="Red lineal ferroviaria">
+        <div class="station"><span>Estación A</span></div>
+        <div class="track"><strong>R1</strong><small>vía única</small></div>
+        <div class="station"><span>Estación B</span></div>
+        <div class="track"><strong>R2</strong><small>vía única</small></div>
+        <div class="station"><span>Estación C</span></div>
+        <div class="track"><strong>R3</strong><small>vía única</small></div>
+        <div class="station"><span>Estación D</span></div>
+      </div>
+
+      <!-- Parámetros y tabla de instancia -->
+      <div class="grid-two-asymmetric">
+        <div class="subpanel">
+          <h3>Instancia Fija (5 Trenes × 3 Tramos)</h3>
+          <div class="table-wrap">
+            <table id="tabla-instancia">
+              <thead>
+                <tr>
+                  <th>Tren</th>
+                  <th>Ruta y sentido</th>
+                  <th>secuencia_ops</th>
+                  <th>R1 (min)</th>
+                  <th>R2 (min)</th>
+                  <th>R3 (min)</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
           </div>
         </div>
 
-        <form id="pref-form" class="pref-form">
-          <div class="pref-options" role="radiogroup" aria-label="Elección de horario">
-            <label class="pref-radio">
-              <input type="radio" name="eleccion" value="Alternativa A" required />
-              <span>Alternativa A</span>
-            </label>
-            <label class="pref-radio">
-              <input type="radio" name="eleccion" value="Alternativa B" />
-              <span>Alternativa B</span>
-            </label>
-            <label class="pref-radio">
-              <input type="radio" name="eleccion" value="Indiferencia" />
-              <span>Indiferencia</span>
-            </label>
-          </div>
-
-          <div class="pref-obs-row">
-            <input
-              type="text"
-              id="pref-observacion"
-              placeholder="Observación opcional (ej. menor espera en T2, mismo makespan, etc.)"
-            />
-            <button type="submit" id="btn-guardar-pref" class="btn btn-accent">
-              Guardar Preferencia
-            </button>
-          </div>
-        </form>
-
-        <div id="pref-feedback" class="feedback hidden"></div>
-
-        <h3>Historial registrado en <code>preferencias_usuario.csv</code></h3>
-        <div class="table-wrap">
-          <table id="tabla-preferencias">
-            <thead>
-              <tr>
-                <th>Fecha / Hora</th>
-                <th>ID Alt. A</th>
-                <th>Cmax A</th>
-                <th>ID Alt. B</th>
-                <th>Cmax B</th>
-                <th>Elección</th>
-                <th>Observación</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
+        <div class="subpanel">
+          <h3>Configuración Fija KM-GA</h3>
+          <ul id="lista-parametros" class="kv-list"></ul>
+          <h4>Clústeres K-Means (k = 2) + Regla STPT</h4>
+          <div id="clusters-info" class="clusters-grid"></div>
         </div>
-      </section>
-    </main>
+      </div>
 
-    <footer class="footer">
-      Prototipo Académico — Optimización Combinatoria KM-GA (R) + Integración RAG-LLM (Flask · FAISS · Gemini API)
-    </footer>
+      <!-- Tarjetas resumen Alternativa A vs Alternativa B -->
+      <div class="grid-two" id="tarjetas-alternativas">
+        <article class="alt-card" id="card-alt-a">
+          <div class="alt-card-head">
+            <div>
+              <span class="alt-badge alt-a">Alternativa A</span>
+              <h3 id="title-alt-a">Semilla —</h3>
+            </div>
+            <div class="cmax-box">
+              <small>Makespan (Cmax)</small>
+              <strong id="cmax-alt-a">— min</strong>
+            </div>
+          </div>
+          <div id="meta-alt-a" class="alt-meta"></div>
+          <div id="validacion-alt-a" class="validation-row"></div>
+        </article>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
-  </body>
+        <article class="alt-card" id="card-alt-b">
+          <div class="alt-card-head">
+            <div>
+              <span class="alt-badge alt-b">Alternativa B</span>
+              <h3 id="title-alt-b">Semilla —</h3>
+            </div>
+            <div class="cmax-box">
+              <small>Makespan (Cmax)</small>
+              <strong id="cmax-alt-b">— min</strong>
+            </div>
+          </div>
+          <div id="meta-alt-b" class="alt-meta"></div>
+          <div id="validacion-alt-b" class="validation-row"></div>
+        </article>
+      </div>
+
+      <!-- Tablas detalladas de programación -->
+      <div class="tabs-bar">
+        <button type="button" class="tab-btn active" data-table-tab="ambas">Ver Tablas A y B</button>
+        <button type="button" class="tab-btn" data-table-tab="A">Solo Alternativa A</button>
+        <button type="button" class="tab-btn" data-table-tab="B">Solo Alternativa B</button>
+      </div>
+      <div id="contenedor-tablas-horarios" class="grid-two">
+        <div class="subpanel" id="panel-tabla-a">
+          <h3>Programación Detallada — Alternativa A</h3>
+          <div class="table-wrap">
+            <table id="tabla-horario-a">
+              <thead>
+                <tr>
+                  <th>Alt</th>
+                  <th>Tren</th>
+                  <th>Tramo</th>
+                  <th>Inicio</th>
+                  <th>Fin</th>
+                  <th>Duración</th>
+                  <th>Espera</th>
+                  <th>Fin Tren</th>
+                  <th>Cmax</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="subpanel" id="panel-tabla-b">
+          <h3>Programación Detallada — Alternativa B</h3>
+          <div class="table-wrap">
+            <table id="tabla-horario-b">
+              <thead>
+                <tr>
+                  <th>Alt</th>
+                  <th>Tren</th>
+                  <th>Tramo</th>
+                  <th>Inicio</th>
+                  <th>Fin</th>
+                  <th>Duración</th>
+                  <th>Espera</th>
+                  <th>Fin Tren</th>
+                  <th>Cmax</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: DIAGRAMAS DE GANTT COMPARATIVOS -->
+    <section id="sec-gantt" class="card">
+      <div class="card-header">
+        <div>
+          <h2>2. Diagramas de Gantt Comparativos (Horario A vs. Horario B)</h2>
+          <p id="resumen-comparativo-texto" class="muted">
+            Comparación temporal de ocupación de tramos, esperas y makespan (Cmax).
+          </p>
+        </div>
+      </div>
+
+      <div id="gantt-view-interactivo" class="gantt-panel">
+        <div id="svg-gantt-legend" class="gantt-legend"></div>
+        <div id="svg-gantt-container" class="svg-gantt-stack"></div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: MÓDULO DE CONSULTAS RAG-LLM -->
+    <section id="sec-rag" class="card">
+      <div class="card-header">
+        <div>
+          <h2>3. Consultas RAG-LLM (FAISS + API de Gemini)</h2>
+          <p class="muted">
+            Respuestas basadas estrictamente en los documentos indexados del corpus, con cita de fuente y sin
+            recomendaciones subjetivas.
+          </p>
+        </div>
+        <div id="corpus-badges" class="corpus-badges"></div>
+      </div>
+
+      <div class="quick-prompts">
+        <span>Consultas sugeridas:</span>
+        <button type="button" class="chip-btn" data-prompt="¿Cuál es la ruta de T1?">¿Cuál es la ruta de T1?</button>
+        <button type="button" class="chip-btn" data-prompt="¿Qué horario termina antes y por cuántos minutos?">¿Qué
+          horario termina antes y por cuántos minutos?</button>
+        <button type="button" class="chip-btn" data-prompt="¿Cuál es la demanda de pasajeros?">¿Cuál es la demanda de
+          pasajeros?</button>
+        <button type="button" class="chip-btn"
+          data-prompt="¿Cómo funciona la inicialización K-Means y STPT del algoritmo KM-GA?">Inicialización K-Means +
+          STPT</button>
+      </div>
+
+      <div id="chat-messages" class="chat-box" aria-live="polite">
+        <div class="msg msg-bot">
+          <div class="msg-body">
+            Hola. Soy el asistente RAG-LLM ferroviario. Puedo responder preguntas sobre la red, rutas, tiempos, horarios
+            A y B y su comparativa usando únicamente el corpus cargado.
+          </div>
+        </div>
+      </div>
+
+      <form id="chat-form" class="chat-form">
+        <input type="text" id="chat-input"
+          placeholder="Escribe una consulta sobre la red, los trenes o los horarios A y B..." required />
+        <button type="submit" id="btn-enviar-chat" class="btn btn-primary">Consultar</button>
+      </form>
+    </section>
+
+    <!-- SECCIÓN 4: REGISTRO DE PREFERENCIA DEL USUARIO -->
+    <section id="sec-preferencias" class="card">
+      <div class="card-header">
+        <div>
+          <h2>4. Registro de Preferencia del Usuario</h2>
+          <p class="muted">
+            Registra la elección del operador respecto a los horarios vigentes en <code>preferencias_usuario.csv</code>.
+          </p>
+        </div>
+      </div>
+
+      <form id="pref-form" class="pref-form">
+        <div class="pref-options" role="radiogroup" aria-label="Elección de horario">
+          <label class="pref-radio">
+            <input type="radio" name="eleccion" value="Alternativa A" required />
+            <span>Alternativa A</span>
+          </label>
+          <label class="pref-radio">
+            <input type="radio" name="eleccion" value="Alternativa B" />
+            <span>Alternativa B</span>
+          </label>
+          <label class="pref-radio">
+            <input type="radio" name="eleccion" value="Indiferencia" />
+            <span>Indiferencia</span>
+          </label>
+        </div>
+
+        <div class="pref-obs-row">
+          <input type="text" id="pref-observacion"
+            placeholder="Observación opcional (ej. menor espera en T2, mismo makespan, etc.)" />
+          <button type="submit" id="btn-guardar-pref" class="btn btn-accent">
+            Guardar Preferencia
+          </button>
+        </div>
+      </form>
+
+      <div id="pref-feedback" class="feedback hidden"></div>
+
+      <h3>Historial registrado en <code>preferencias_usuario.csv</code></h3>
+      <div class="table-wrap">
+        <table id="tabla-preferencias">
+          <thead>
+            <tr>
+              <th>Fecha / Hora</th>
+              <th>ID Alt. A</th>
+              <th>Cmax A</th>
+              <th>ID Alt. B</th>
+              <th>Cmax B</th>
+              <th>Elección</th>
+              <th>Observación</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Prototipo Académico — Optimización Combinatoria KM-GA (R) + Integración RAG-LLM (Flask · FAISS · Gemini API)
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+
 </html>

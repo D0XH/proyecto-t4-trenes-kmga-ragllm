@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let estadoActual = null
 
-  function escaparHtml (str) {
+  function escaparHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -26,19 +26,19 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/'/g, '&#39;')
   }
 
-  function formatearRespuesta (texto) {
+  function formatearRespuesta(texto) {
     return escaparHtml(texto)
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\n/g, '<br>')
   }
 
-  function mostrarFeedback (el, msg, tipo) {
+  function mostrarFeedback(el, msg, tipo) {
     el.textContent = msg
     el.className = `feedback ${tipo}`
   }
 
-  function renderInstancia (resumen) {
+  function renderInstancia(resumen) {
     const tbody = document.querySelector('#tabla-instancia tbody')
     tbody.innerHTML = ''
     resumen.instancia.forEach(row => {
@@ -66,19 +66,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const cGrid = document.getElementById('clusters-info')
     cGrid.innerHTML = ''
-    ;(params.clusters || []).forEach(c => {
-      const div = document.createElement('div')
-      div.className = 'cluster-box'
-      div.innerHTML = `
+      ; (params.clusters || []).forEach(c => {
+        const div = document.createElement('div')
+        div.className = 'cluster-box'
+        div.innerHTML = `
         <strong>Clúster ${c.cluster_id} (Orden STPT #${c.orden_stpt})</strong><br>
         Trenes: <code>${(c.trenes || []).join(', ')}</code><br>
         TPT promedio: <strong>${c.tiempo_total_promedio} min</strong>
       `
-      cGrid.appendChild(div)
-    })
+        cGrid.appendChild(div)
+      })
   }
 
-  function renderTarjetaAlternativa (alt, sufijo) {
+  function renderTarjetaAlternativa(alt, sufijo) {
     document.getElementById(`title-alt-${sufijo}`).textContent =
       `Semilla ${alt.semilla} (${alt.id})`
     document.getElementById(`cmax-alt-${sufijo}`).textContent = `${alt.makespan} min`
@@ -105,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
       .join('')
   }
 
-  function renderTablaHorario (tbodySelector, operaciones) {
+  function renderTablaHorario(tbodySelector, operaciones) {
     const tbody = document.querySelector(tbodySelector)
     tbody.innerHTML = ''
     operaciones.forEach(op => {
@@ -118,13 +118,14 @@ document.addEventListener('DOMContentLoaded', () => {
         <td>${op.fin}</td>
         <td>${op.duracion}</td>
         <td>${op.espera_tren}</td>
+        <td>${op.fin_tren}</td>
         <td>${op.makespan}</td>
       `
       tbody.appendChild(tr)
     })
   }
 
-  function renderGanttSvg (resumen) {
+  function renderGanttSvg(resumen) {
     const legend = document.getElementById('svg-gantt-legend')
     legend.innerHTML = Object.entries(TRAIN_LABELS)
       .map(
@@ -141,59 +142,59 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('svg-gantt-container')
     container.innerHTML = ''
 
-    ;[resumen.alternativa_A, resumen.alternativa_B].forEach(alt => {
-      const card = document.createElement('div')
-      card.className = 'svg-gantt-card'
-      const width = 940
-      const height = 220
-      const padL = 85
-      const padR = 35
-      const padT = 26
-      const padB = 34
-      const plotW = width - padL - padR
-      const tramos = ['R1', 'R2', 'R3']
-      const rowH = (height - padT - padB) / tramos.length
-      const scaleX = min => padL + (min / xMax) * plotW
+      ;[resumen.alternativa_A, resumen.alternativa_B].forEach(alt => {
+        const card = document.createElement('div')
+        card.className = 'svg-gantt-card'
+        const width = 940
+        const height = 220
+        const padL = 85
+        const padR = 35
+        const padT = 26
+        const padB = 34
+        const plotW = width - padL - padR
+        const tramos = ['R1', 'R2', 'R3']
+        const rowH = (height - padT - padB) / tramos.length
+        const scaleX = min => padL + (min / xMax) * plotW
 
-      let ticks = ''
-      for (let t = 0; t <= xMax; t += 5) {
-        const x = scaleX(t)
-        ticks += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${height - padB}" stroke="#e2e8f0" stroke-dasharray="3,3" />`
-        ticks += `<text x="${x}" y="${height - 12}" text-anchor="middle" font-size="11" fill="#475569">${t}m</text>`
-      }
+        let ticks = ''
+        for (let t = 0; t <= xMax; t += 5) {
+          const x = scaleX(t)
+          ticks += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${height - padB}" stroke="#e2e8f0" stroke-dasharray="3,3" />`
+          ticks += `<text x="${x}" y="${height - 12}" text-anchor="middle" font-size="11" fill="#475569">${t}m</text>`
+        }
 
-      let rows = ''
-      tramos.forEach((tramo, idx) => {
-        const yCenter = padT + rowH * idx + rowH / 2
-        rows += `<text x="${padL - 10}" y="${yCenter + 4}" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">${tramo}</text>`
-        rows += `<line x1="${padL}" y1="${yCenter}" x2="${padL + plotW}" y2="${yCenter}" stroke="#e2e8f0" />`
-      })
+        let rows = ''
+        tramos.forEach((tramo, idx) => {
+          const yCenter = padT + rowH * idx + rowH / 2
+          rows += `<text x="${padL - 10}" y="${yCenter + 4}" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">${tramo}</text>`
+          rows += `<line x1="${padL}" y1="${yCenter}" x2="${padL + plotW}" y2="${yCenter}" stroke="#e2e8f0" />`
+        })
 
-      let bars = ''
-      alt.operaciones.forEach(op => {
-        const idx = tramos.indexOf(op.tramo)
-        const yTop = padT + rowH * idx + 7
-        const barH = rowH - 14
-        const x1 = scaleX(op.inicio)
-        const x2 = scaleX(op.fin)
-        const bw = Math.max(2, x2 - x1)
-        const color = TRAIN_COLORS[op.tren] || '#334155'
-        const titulo = `${op.tren} en ${op.tramo}: [${op.inicio}, ${op.fin}] min (duración ${op.duracion}m, espera ${op.espera_tren}m)`
+        let bars = ''
+        alt.operaciones.forEach(op => {
+          const idx = tramos.indexOf(op.tramo)
+          const yTop = padT + rowH * idx + 7
+          const barH = rowH - 14
+          const x1 = scaleX(op.inicio)
+          const x2 = scaleX(op.fin)
+          const bw = Math.max(2, x2 - x1)
+          const color = TRAIN_COLORS[op.tren] || '#334155'
+          const titulo = `${op.tren} en ${op.tramo}: [${op.inicio}, ${op.fin}] min (duración ${op.duracion}m, espera ${op.espera_tren}m)`
 
-        bars += `
+          bars += `
           <g>
             <title>${escaparHtml(titulo)}</title>
             <rect x="${x1}" y="${yTop}" width="${bw}" height="${barH}" rx="4" fill="${color}" stroke="#0f172a" stroke-width="1" opacity="0.93" />
             <text x="${x1 + bw / 2}" y="${yTop + barH / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">${op.tren} (${op.inicio}-${op.fin})</text>
           </g>
         `
-      })
+        })
 
-      const cmaxX = scaleX(alt.makespan)
-      const cmaxAnchor = alt.makespan > xMax * 0.85 ? 'end' : 'start'
-      const cmaxDx = alt.makespan > xMax * 0.85 ? -6 : 6
+        const cmaxX = scaleX(alt.makespan)
+        const cmaxAnchor = alt.makespan > xMax * 0.85 ? 'end' : 'start'
+        const cmaxDx = alt.makespan > xMax * 0.85 ? -6 : 6
 
-      card.innerHTML = `
+        card.innerHTML = `
         <h4>Alternativa ${alt.alternativa} — Semilla ${alt.semilla} | Cmax = ${alt.makespan} min | Espera total = ${alt.espera_total} min</h4>
         <svg viewBox="0 0 ${width} ${height}" width="100%" height="auto" role="img" aria-label="Gantt Alternativa ${alt.alternativa}">
           <rect x="${padL}" y="${padT}" width="${plotW}" height="${height - padT - padB}" fill="#ffffff" stroke="#cbd5e1" />
@@ -204,11 +205,11 @@ document.addEventListener('DOMContentLoaded', () => {
           <text x="${cmaxX + cmaxDx}" y="${padT - 8}" text-anchor="${cmaxAnchor}" font-size="12" font-weight="700" fill="#b91c1c">Cmax = ${alt.makespan} min</text>
         </svg>
       `
-      container.appendChild(card)
-    })
+        container.appendChild(card)
+      })
   }
 
-  function renderEstadoCompleto (data) {
+  function renderEstadoCompleto(data) {
     estadoActual = data
     const resumen = data.resumen
 
@@ -244,11 +245,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('resumen-comparativo-texto').textContent = compTexto
 
     renderGanttSvg(resumen)
-    if (data.gantt_urls) {
-      document.getElementById('img-gantt-comparativo').src = data.gantt_urls.comparativo
-      document.getElementById('img-gantt-a').src = data.gantt_urls.alternativa_A
-      document.getElementById('img-gantt-b').src = data.gantt_urls.alternativa_B
-    }
 
     const corpusDiv = document.getElementById('corpus-badges')
     corpusDiv.innerHTML = (data.documentos_corpus || [])
@@ -256,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
       .join('')
   }
 
-  function renderPreferencias (lista) {
+  function renderPreferencias(lista) {
     const tbody = document.querySelector('#tabla-preferencias tbody')
     tbody.innerHTML = ''
     if (!lista || !lista.length) {
@@ -280,7 +276,7 @@ document.addEventListener('DOMContentLoaded', () => {
     })
   }
 
-  async function cargarInicial () {
+  async function cargarInicial() {
     const [resEstado, resPref] = await Promise.all([
       fetch('/api/estado').then(r => r.json()),
       fetch('/api/preferencias').then(r => r.json())
@@ -369,7 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const chatBox = document.getElementById('chat-messages')
   const chatInput = document.getElementById('chat-input')
 
-  function agregarMensajeChat (texto, tipo, fuentes = []) {
+  function agregarMensajeChat(texto, tipo, fuentes = []) {
     const div = document.createElement('div')
     div.className = `msg ${tipo === 'user' ? 'msg-user' : 'msg-bot'}`
     const body = document.createElement('div')
@@ -391,7 +387,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return div
   }
 
-  async function enviarPreguntaRag (pregunta) {
+  async function enviarPreguntaRag(pregunta) {
     const btn = document.getElementById('btn-enviar-chat')
     agregarMensajeChat(pregunta, 'user')
     const typing = agregarMensajeChat('Consultando FAISS y Gemini...', 'bot')
