@@ -1,12 +1,11 @@
 # ==============================================================================
-# MOTOR KM-GA EN R PARA PROGRAMACIÓN SIMPLIFICADA DE TRENES (5 TRENES x 3 TRAMOS)
-# Adaptado del Algoritmo Genético para JSSP del curso, incorporando:
-#   - Instancia ferroviaria lineal A — R1 — B — R2 — C — R3 — D (vía única)
-#   - Decodificador con manejo explícito de ceros de relleno en secuencia_ops
-#   - Inicialización híbrida 60% aleatoria / 40% K-Means (k=2, tiempos_ops) + STPT
-#   - Control automático de semillas para garantizar Alternativa A != Alternativa B
-#   - Validador estricto de factibilidad (secuencias, duraciones, 0 traslapes, Cmax)
-#   - Exportación CSV / JSON / Markdown y diagramas de Gantt comparativos (PNG)
+# MOTOR KM-GA / GA BASE EN R PARA PROGRAMACIÓN SIMPLIFICADA DE TRENES
+# (5 TRENES x 3 TRAMOS — DOS INSTANCIAS DIFERENCIADAS: A y B)
+#   - Red lineal: Estación A — R1 — Estación B — R2 — Estación C — R3 — Estación D
+#   - Alternativa A: Instancia A + KM-GA híbrido (60% aleatorio / 40% K-Means + STPT)
+#   - Alternativa B: Instancia B (variación ligera de tiempos por tramo) + GA base 100% aleatorio
+#   - Cálculo exacto de Tiempos Muertos: minutos sin ningún tren circulando por tramo hasta Cmax
+#   - Exportación directa a CSV y JSON en datos/ para el RAG-LLM + diagramas Gantt (PNG)
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -16,17 +15,19 @@ suppressPackageStartupMessages({
 })
 
 # ------------------------------------------------------------------------------
-# PARÁMETROS FIJOS DEL PROYECTO (KM-GA)
+# PARÁMETROS FIJOS DEL PROYECTO
 # ------------------------------------------------------------------------------
-N_TRENES <- 5L
-N_TRAMOS <- 3L
-N_INDIVIDUOS <- 20L # N
-M_GENERACIONES <- 50L # G
-K_TORNEO <- 3L # k torneo
-K_CLUSTERS <- 2L # k K-Means
-PROP_ALEATORIA <- 0.60 # 60% aleatorio (12) + 40% K-Means + STPT (8)
+N_TRENES       <- 5L
+N_TRAMOS       <- 3L
+N_INDIVIDUOS   <- 20L     # N
+M_GENERACIONES <- 50L     # G
+K_TORNEO       <- 3L      # k torneo
+K_CLUSTERS     <- 2L      # k K-Means
+PROP_ALEATORIA <- 0.60    # 60% aleatorio (12) + 40% K-Means + STPT (8)
 
-CONFIG_DESC <- "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)"
+CONFIG_DESC_A <- "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A"
+CONFIG_DESC_B <- "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B"
+CONFIG_DESC   <- CONFIG_DESC_A
 
 SEMILLAS_CANDIDATAS <- c(
   789L, 101L, 2026L, 303L, 999L, 77L, 555L, 808L, 1337L, 2025L,
@@ -34,7 +35,7 @@ SEMILLAS_CANDIDATAS <- c(
 )
 
 # ------------------------------------------------------------------------------
-# INSTANCIA ÚNICA DEL PROYECTO (5 TRENES x 3 TRAMOS)
+# METADATOS DE TRENES Y SECUENCIAS (COMUNES A INSTANCIA A E INSTANCIA B)
 # ------------------------------------------------------------------------------
 TRENES_META <- data.frame(
   tren_id = 1:5,
@@ -55,42 +56,61 @@ TRENES_META <- data.frame(
 
 # Secuencia de operaciones (tramos requeridos por cada tren; 0 = relleno)
 secuencia_ops <- matrix(c(
-  1L, 2L, 3L, # T1: R1 -> R2 -> R3
-  2L, 3L, 0L, # T2: R2 -> R3
-  3L, 2L, 1L, # T3: R3 -> R2 -> R1
-  1L, 2L, 0L, # T4: R1 -> R2
-  2L, 1L, 0L # T5: R2 -> R1
+  1L, 2L, 3L,   # T1: R1 -> R2 -> R3
+  2L, 3L, 0L,   # T2: R2 -> R3
+  3L, 2L, 1L,   # T3: R3 -> R2 -> R1
+  1L, 2L, 0L,   # T4: R1 -> R2
+  2L, 1L, 0L    # T5: R2 -> R1
 ), nrow = N_TRENES, byrow = TRUE)
 
-# Tiempos de ocupación por tramo en minutos (tren x tramo R1..R3)
-tiempos_ops <- matrix(c(
+# INSTANCIA A (Tiempos base de ocupación por tramo en minutos)
+# Carga total por tramo: R1 = 44 min, R2 = 40 min, R3 = 29 min (Total = 113 min)
+tiempos_ops_A <- matrix(c(
   # R1, R2, R3
-  10, 8, 12, # T1 (total 30 min)
-  0, 9, 7, # T2 (total 16 min)
-  11, 7, 10, # T3 (total 28 min)
-  14, 10, 0, # T4 (total 24 min)
-  9, 6, 0 # T5 (total 15 min)
+  10,  8, 12,   # T1 (total 30 min)
+   0,  9,  7,   # T2 (total 16 min)
+  11,  7, 10,   # T3 (total 28 min)
+  14, 10,  0,   # T4 (total 24 min)
+   9,  6,  0    # T5 (total 15 min)
 ), nrow = N_TRENES, byrow = TRUE)
+
+# INSTANCIA B (Variación ligera de +/- 1 min en tiempos de los tramos)
+# Carga total por tramo: R1 = 48 min, R2 = 42 min, R3 = 28 min (Total = 118 min)
+tiempos_ops_B <- matrix(c(
+  # R1, R2, R3
+  11,  7, 11,   # T1 (total 29 min; R1:+1, R2:-1, R3:-1)
+   0, 10,  8,   # T2 (total 18 min; R2:+1, R3:+1)
+  12,  8,  9,   # T3 (total 29 min; R1:+1, R2:+1, R3:-1)
+  15, 11,  0,   # T4 (total 26 min; R1:+1, R2:+1)
+  10,  6,  0    # T5 (total 16 min; R1:+1, R2:0)
+), nrow = N_TRENES, byrow = TRUE)
+
+# Alias por compatibilidad con el código base
+tiempos_ops <- tiempos_ops_A
 
 rownames(secuencia_ops) <- TRENES_META$tren
-rownames(tiempos_ops) <- TRENES_META$tren
-colnames(tiempos_ops) <- c("R1", "R2", "R3")
+rownames(tiempos_ops_A) <- TRENES_META$tren
+colnames(tiempos_ops_A) <- c("R1", "R2", "R3")
+rownames(tiempos_ops_B) <- TRENES_META$tren
+colnames(tiempos_ops_B) <- c("R1", "R2", "R3")
 
-# Validación básica de consistencia de la instancia
-for (j in seq_len(N_TRENES)) {
-  tramos_j <- secuencia_ops[j, secuencia_ops[j, ] != 0L]
-  if (length(tramos_j) > 0L && any(tiempos_ops[j, tramos_j] <= 0)) {
-    stop(sprintf("Instancia inconsistente: T%d tiene un tramo en secuencia_ops sin tiempo positivo.", j))
+# Validación básica de consistencia de ambas instancias
+validar_consistencia_instancia <- function(mat_tiempos, nombre) {
+  for (j in seq_len(N_TRENES)) {
+    tramos_j <- secuencia_ops[j, secuencia_ops[j, ] != 0L]
+    if (length(tramos_j) > 0L && any(mat_tiempos[j, tramos_j] <= 0)) {
+      stop(sprintf("%s inconsistente: T%d tiene un tramo en secuencia_ops sin tiempo positivo.", nombre, j))
+    }
   }
 }
+validar_consistencia_instancia(tiempos_ops_A, "Instancia A")
+validar_consistencia_instancia(tiempos_ops_B, "Instancia B")
 
 # ------------------------------------------------------------------------------
 # UTILIDADES SEGURAS
 # ------------------------------------------------------------------------------
 sample_seguro <- function(x) {
-  if (length(x) <= 1L) {
-    return(x)
-  }
+  if (length(x) <= 1L) return(x)
   sample(x)
 }
 
@@ -133,7 +153,6 @@ cruza_pmx <- function(padreA, padreB) {
   hijoA[inicio:fin] <- padreB[inicio:fin]
   hijoB[inicio:fin] <- padreA[inicio:fin]
 
-  # Completar hijo A
   for (c in seq_len(celdas)) {
     if (c < inicio || c > fin) {
       val <- padreA[c]
@@ -145,7 +164,6 @@ cruza_pmx <- function(padreA, padreB) {
     }
   }
 
-  # Completar hijo B
   for (c in seq_len(celdas)) {
     if (c < inicio || c > fin) {
       val <- padreB[c]
@@ -162,15 +180,13 @@ cruza_pmx <- function(padreA, padreB) {
 
 # ------------------------------------------------------------------------------
 # DECODIFICAR Y EVALUAR UN CROMOSOMA (TRAMOS x TRENES)
-# Maneja explícitamente los 0 de relleno en secuencia_ops marcando trenes
-# como completados cuando su siguiente paso supera ncol(secuencias) o es 0.
 # ------------------------------------------------------------------------------
 decodificar_evaluar <- function(cromosoma, tiempos, secuencias) {
   n_tramos_loc <- nrow(cromosoma)
   n_trenes_loc <- ncol(cromosoma)
 
-  Tm <- rep(0, n_tramos_loc) # tiempo de liberación de cada tramo R1..R3
-  Tj <- rep(0, n_trenes_loc) # tiempo de liberación de cada tren T1..T5
+  Tm <- rep(0, n_tramos_loc)
+  Tj <- rep(0, n_trenes_loc)
 
   names(Tm) <- paste0("R", seq_len(n_tramos_loc))
   names(Tj) <- paste0("T", seq_len(n_trenes_loc))
@@ -323,6 +339,93 @@ evaluar_poblacion <- function(poblacion, tiempos, secuencias) {
 }
 
 # ------------------------------------------------------------------------------
+# CÁLCULO EXACTO DE TIEMPOS MUERTOS (CON LÍMITE = MAKESPAN Cmax)
+# Suma todos los minutos en [0, Cmax] en los que cada tramo (R1, R2, R3)
+# permanece libre sin ningún tren circulando.
+# ------------------------------------------------------------------------------
+calcular_tiempos_muertos <- function(calendario, makespan, n_tramos = N_TRAMOS) {
+  por_tramo <- numeric(n_tramos)
+  names(por_tramo) <- paste0("R", seq_len(n_tramos))
+  intervalos <- list()
+
+  for (r in seq_len(n_tramos)) {
+    nombre_r <- paste0("R", r)
+    sub_r <- calendario[calendario$Tramo_id == r, , drop = FALSE]
+    cursor <- 0
+    huecos_r <- list()
+
+    if (nrow(sub_r) > 0L) {
+      sub_r <- sub_r[order(sub_r$TInicio, sub_r$TFin), , drop = FALSE]
+      for (k in seq_len(nrow(sub_r))) {
+        ini_k <- as.numeric(sub_r$TInicio[k])
+        fin_k <- as.numeric(sub_r$TFin[k])
+        if (ini_k > cursor + 1e-9) {
+          huecos_r[[length(huecos_r) + 1L]] <- list(
+            tramo = nombre_r,
+            inicio = cursor,
+            fin = ini_k,
+            duracion = round(ini_k - cursor, 4)
+          )
+        }
+        if (fin_k > cursor) {
+          cursor <- fin_k
+        }
+      }
+    }
+
+    if (makespan > cursor + 1e-9) {
+      huecos_r[[length(huecos_r) + 1L]] <- list(
+        tramo = nombre_r,
+        inicio = cursor,
+        fin = as.numeric(makespan),
+        duracion = round(as.numeric(makespan) - cursor, 4)
+      )
+    }
+
+    por_tramo[nombre_r] <- if (length(huecos_r) > 0L) {
+      sum(vapply(huecos_r, function(h) h$duracion, numeric(1)))
+    } else {
+      0
+    }
+    intervalos[[nombre_r]] <- huecos_r
+  }
+
+  list(
+    total = sum(por_tramo),
+    por_tramo = as.list(por_tramo),
+    intervalos = intervalos
+  )
+}
+
+# ------------------------------------------------------------------------------
+# DESGLOSE DE ESPERA E INACTIVIDAD POR RUTA DE TREN (T1..T5)
+# Para cada tren (y su ruta), reporta duración efectiva, espera acumulada
+# en estaciones durante el recorrido, minuto de finalización (fin_tren)
+# e inactividad total dentro de [0, Cmax].
+# ------------------------------------------------------------------------------
+calcular_tiempos_por_ruta_tren <- function(calendario, makespan) {
+  res_lista <- lapply(seq_len(nrow(TRENES_META)), function(idx) {
+    tr <- TRENES_META$tren[idx]
+    sub_t <- calendario[calendario$Tren == tr, , drop = FALSE]
+    dur_efectiva <- sum(sub_t$Duracion)
+    espera_ruta <- sum(sub_t$Espera_tren)
+    fin_t <- max(sub_t$TFin)
+    list(
+      tren = tr,
+      ruta = TRENES_META$ruta[idx],
+      sentido = TRENES_META$sentido[idx],
+      tramos_ruta = TRENES_META$secuencia_tramos_texto[idx],
+      duracion_efectiva = as.numeric(dur_efectiva),
+      espera_en_estaciones = as.numeric(espera_ruta),
+      fin_tren = as.numeric(fin_t),
+      tiempo_muerto_tren_hasta_cmax = as.numeric(makespan - dur_efectiva)
+    )
+  })
+  names(res_lista) <- TRENES_META$tren
+  res_lista
+}
+
+# ------------------------------------------------------------------------------
 # INICIALIZACIÓN HÍBRIDA KM-GA: 60% ALEATORIA (12) + 40% K-MEANS + STPT (8)
 # ------------------------------------------------------------------------------
 generar_poblacion_inicial_kmga <- function(tiempos, n_individuos, n_tramos, n_trenes,
@@ -332,16 +435,13 @@ generar_poblacion_inicial_kmga <- function(tiempos, n_individuos, n_tramos, n_tr
 
   poblacion <- vector("list", n_individuos)
 
-  # 1) 60% población aleatoria (permutaciones válidas de 1:5 por tramo)
   for (i in seq_len(n_aleatorios)) {
     poblacion[[i]] <- t(sapply(seq_len(n_tramos), function(x) sample(seq_len(n_trenes))))
   }
 
-  # 2) 40% K-Means (k=2, distancia euclidiana sobre tiempos_ops) + STPT
   km <- stats::kmeans(tiempos, centers = k_clusters, nstart = 20L)
   tpt <- rowSums(tiempos)
 
-  # Ordenar clústeres de menor a mayor tiempo total promedio (STPT inter-clúster)
   cluster_ids <- sort(unique(km$cluster))
   promedios_cluster <- sapply(cluster_ids, function(c_id) {
     mean(tpt[km$cluster == c_id])
@@ -354,12 +454,6 @@ generar_poblacion_inicial_kmga <- function(tiempos, n_individuos, n_tramos, n_tr
   })
 
   permutacion_stpt_base <- unlist(grupos_ordenados, use.names = FALSE)
-  crom_base <- matrix(
-    rep(permutacion_stpt_base, each = n_tramos),
-    nrow = n_tramos,
-    ncol = n_trenes
-  )
-  # Corregir construcción por filas
   crom_base <- do.call(rbind, replicate(n_tramos, permutacion_stpt_base, simplify = FALSE))
 
   crom_key <- function(mat) paste(as.integer(mat), collapse = ",")
@@ -370,7 +464,6 @@ generar_poblacion_inicial_kmga <- function(tiempos, n_individuos, n_tramos, n_tr
     claves_km <- c(claves_km, crom_key(crom_base))
   }
 
-  # Resto de individuos K-Means + STPT con variación controlada intra-clúster
   if (n_km_stpt >= 2L) {
     for (idx_local in 2:n_km_stpt) {
       candidato <- crom_base
@@ -379,14 +472,12 @@ generar_poblacion_inicial_kmga <- function(tiempos, n_individuos, n_tramos, n_tr
       for (intento in 1:80) {
         cand_mat <- matrix(NA_integer_, nrow = n_tramos, ncol = n_trenes)
         for (m in seq_len(n_tramos)) {
-          # Variar orden intra-clúster respetando la precedencia STPT entre clústeres
           fila_grupos <- lapply(grupos_ordenados, function(g) {
             if (length(g) <= 1L) {
               g
             } else if (runif(1) < 0.75) {
               sample_seguro(g)
             } else {
-              # Swap aleatorio de 2 miembros del mismo clúster
               pos <- sample(seq_along(g), 2L)
               g_mod <- g
               tmp <- g_mod[pos[1L]]
@@ -436,12 +527,26 @@ generar_poblacion_inicial_kmga <- function(tiempos, n_individuos, n_tramos, n_tr
 }
 
 # ------------------------------------------------------------------------------
+# INICIALIZACIÓN BASE GA: 100% POBLACIÓN ALEATORIA (ALTERNATIVA B)
+# ------------------------------------------------------------------------------
+generar_poblacion_inicial_aleatoria <- function(n_individuos, n_tramos, n_trenes) {
+  poblacion <- vector("list", n_individuos)
+
+  for (i in seq_len(n_individuos)) {
+    poblacion[[i]] <- t(sapply(seq_len(n_tramos), function(x) sample(seq_len(n_trenes))))
+  }
+
+  list(
+    poblacion = poblacion,
+    n_aleatorios = as.integer(n_individuos),
+    n_km_stpt = 0L,
+    permutacion_stpt_base = character(0),
+    clusters = list()
+  )
+}
+
+# ------------------------------------------------------------------------------
 # VALIDADOR ESTRICTO DE FACTIBILIDAD
-# Verifica:
-#   1) Respeto estricto de secuencia_ops (12 ops, orden de pasos y precedencia)
-#   2) Duraciones exactas iguales a tiempos_ops
-#   3) Cero traslapes en R1, R2 y R3
-#   4) Cálculo exacto de makespan (Cmax)
 # ------------------------------------------------------------------------------
 validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado) {
   errores <- character(0)
@@ -459,15 +564,12 @@ validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado)
     ))
   }
 
-  # 1) Respeto estricto de secuencia_ops
   secuencias_ok <- TRUE
   ops_esperadas <- sum(secuencias != 0L)
   if (nrow(calendario) != ops_esperadas) {
     secuencias_ok <- FALSE
-    errores <- c(errores, sprintf(
-      "Número de operaciones (%d) distinto al esperado (%d).",
-      nrow(calendario), ops_esperadas
-    ))
+    errores <- c(errores, sprintf("Número de operaciones (%d) distinto al esperado (%d).",
+                                  nrow(calendario), ops_esperadas))
   }
 
   for (t in seq_len(nrow(secuencias))) {
@@ -477,10 +579,8 @@ validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado)
 
     if (!identical(as.integer(sub_t$Tramo_id), ruta_esperada)) {
       secuencias_ok <- FALSE
-      errores <- c(errores, sprintf(
-        "T%d no respeta la secuencia de tramos (%s).",
-        t, paste(ruta_esperada, collapse = ",")
-      ))
+      errores <- c(errores, sprintf("T%d no respeta la secuencia de tramos (%s).",
+                                    t, paste(ruta_esperada, collapse = ",")))
     }
 
     if (nrow(sub_t) > 1L) {
@@ -496,7 +596,6 @@ validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado)
     }
   }
 
-  # 2) Duraciones exactas iguales a tiempos_ops
   duraciones_ok <- TRUE
   for (i in seq_len(nrow(calendario))) {
     t_id <- calendario$Tren_id[i]
@@ -505,8 +604,8 @@ validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado)
     dur_calc <- calendario$TFin[i] - calendario$TInicio[i]
 
     if (calendario$TInicio[i] < 0 || dur_esp <= 0 ||
-      abs(dur_calc - dur_esp) > 1e-9 ||
-      abs(calendario$Duracion[i] - dur_esp) > 1e-9) {
+        abs(dur_calc - dur_esp) > 1e-9 ||
+        abs(calendario$Duracion[i] - dur_esp) > 1e-9) {
       duraciones_ok <- FALSE
       errores <- c(errores, sprintf(
         "Duración inválida en T%d-R%d: inicio=%.2f, fin=%.2f, esperada=%.2f.",
@@ -515,7 +614,6 @@ validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado)
     }
   }
 
-  # 3) Cero traslapes en R1, R2 y R3
   sin_traslapes_ok <- TRUE
   for (r in seq_len(ncol(tiempos))) {
     sub_r <- calendario[calendario$Tramo_id == r, , drop = FALSE]
@@ -535,7 +633,6 @@ validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado)
     }
   }
 
-  # 4) Cálculo exacto de makespan (Cmax)
   makespan_verificado <- max(calendario$TFin)
   makespan_ok <- is.finite(makespan_reportado) && abs(makespan_verificado - makespan_reportado) < 1e-9
   if (!makespan_ok) {
@@ -560,35 +657,42 @@ validar_horario <- function(calendario, tiempos, secuencias, makespan_reportado)
 }
 
 # ------------------------------------------------------------------------------
-# EJECUTOR PRINCIPAL DE KM-GA PARA UNA SEMILLA
+# EJECUTOR PRINCIPAL DE KM-GA / GA BASE PARA UNA SEMILLA Y UNA INSTANCIA
 # ------------------------------------------------------------------------------
-ejecutar_kmga <- function(semilla) {
+ejecutar_kmga <- function(semilla, tiempos_inst = tiempos_ops_A, usar_kmeans = TRUE, nombre_instancia = "Instancia A") {
   set.seed(semilla)
   t_ini <- proc.time()[["elapsed"]]
 
-  # 1. Población inicial híbrida (60% aleatoria / 40% K-Means + STPT)
-  init_info <- generar_poblacion_inicial_kmga(
-    tiempos = tiempos_ops,
-    n_individuos = N_INDIVIDUOS,
-    n_tramos = N_TRAMOS,
-    n_trenes = N_TRENES,
-    k_clusters = K_CLUSTERS,
-    prop_aleatoria = PROP_ALEATORIA
-  )
+  if (isTRUE(usar_kmeans)) {
+    init_info <- generar_poblacion_inicial_kmga(
+      tiempos = tiempos_inst,
+      n_individuos = N_INDIVIDUOS,
+      n_tramos = N_TRAMOS,
+      n_trenes = N_TRENES,
+      k_clusters = K_CLUSTERS,
+      prop_aleatoria = PROP_ALEATORIA
+    )
+    config_usada <- CONFIG_DESC_A
+  } else {
+    init_info <- generar_poblacion_inicial_aleatoria(
+      n_individuos = N_INDIVIDUOS,
+      n_tramos = N_TRAMOS,
+      n_trenes = N_TRENES
+    )
+    config_usada <- CONFIG_DESC_B
+  }
   P <- init_info$poblacion
 
-  # 2. Decodificar y evaluar P
-  evaluacion_P <- evaluar_poblacion(P, tiempos_ops, secuencia_ops)
+  evaluacion_P <- evaluar_poblacion(P, tiempos_inst, secuencia_ops)
   makespans_P <- evaluacion_P$makespans
   calendarios_P <- evaluacion_P$calendarios
   Tm_finales_P <- evaluacion_P$Tm_finales
   Tj_finales_P <- evaluacion_P$Tj_finales
 
   if (!any(is.finite(makespans_P))) {
-    stop(sprintf("Semilla %d: la población inicial no contiene ningún cromosoma válido.", semilla))
+    stop(sprintf("Semilla %d (%s): la población inicial no contiene ningún cromosoma válido.", semilla, nombre_instancia))
   }
 
-  # 3. Mejor histórico C*, S* y Cmax*
   idx_mejor <- which.min(makespans_P)
   C_estrella <- P[[idx_mejor]]
   S_estrella <- calendarios_P[[idx_mejor]]
@@ -599,7 +703,6 @@ ejecutar_kmga <- function(semilla) {
   historial_cmax <- numeric(M_GENERACIONES + 1L)
   historial_cmax[1L] <- Cmax_estrella
 
-  # 4. Evolución durante G = 50 generaciones
   for (gen in seq_len(M_GENERACIONES)) {
     validos <- is.finite(makespans_P)
     if (!any(validos)) {
@@ -612,7 +715,6 @@ ejecutar_kmga <- function(semilla) {
     fitness <- rep(0, N_INDIVIDUOS)
     fitness[validos] <- peor_makespan_valido - makespans_P[validos] + epsilon_fitness
 
-    # Selección: N torneos de tamaño k sobre P
     ganadores <- vector("list", N_INDIVIDUOS)
     for (i in seq_len(N_INDIVIDUOS)) {
       participantes <- sample(seq_len(N_INDIVIDUOS), K_TORNEO)
@@ -620,7 +722,6 @@ ejecutar_kmga <- function(semilla) {
       ganadores[[i]] <- P[[idx_ganador]]
     }
 
-    # Construir nueva población P': ~95% PMX fila por fila + clones
     P_prima <- list()
     n_hijos_objetivo <- 2L * floor((0.95 * N_INDIVIDUOS) / 2L)
 
@@ -647,7 +748,6 @@ ejecutar_kmga <- function(semilla) {
       P_prima[[length(P_prima) + 1L]] <- ganadores[[idx_clon]]
     }
 
-    # Mutación mixta progresiva de P'
     progreso <- gen / M_GENERACIONES
     if (progreso <= 0.25) {
       rho_g <- 0.02
@@ -679,14 +779,12 @@ ejecutar_kmga <- function(semilla) {
       P_prima[[idx]] <- cromosoma_mutar
     }
 
-    # Decodificar y evaluar P'
-    evaluacion_P_prima <- evaluar_poblacion(P_prima, tiempos_ops, secuencia_ops)
+    evaluacion_P_prima <- evaluar_poblacion(P_prima, tiempos_inst, secuencia_ops)
     makespans_P_prima <- evaluacion_P_prima$makespans
     calendarios_P_prima <- evaluacion_P_prima$calendarios
     Tm_finales_P_prima <- evaluacion_P_prima$Tm_finales
     Tj_finales_P_prima <- evaluacion_P_prima$Tj_finales
 
-    # Elitismo por makespan
     idx_peor_P_prima <- which.max(makespans_P_prima)[1L]
     if (Cmax_estrella < makespans_P_prima[idx_peor_P_prima]) {
       P_prima[[idx_peor_P_prima]] <- C_estrella
@@ -696,7 +794,6 @@ ejecutar_kmga <- function(semilla) {
       Tj_finales_P_prima[[idx_peor_P_prima]] <- Tj_estrella
     }
 
-    # Actualizar C*
     idx_mejor_P_prima <- which.min(makespans_P_prima)
     if (makespans_P_prima[idx_mejor_P_prima] < Cmax_estrella) {
       C_estrella <- P_prima[[idx_mejor_P_prima]]
@@ -720,13 +817,21 @@ ejecutar_kmga <- function(semilla) {
   S_ordenado <- S_estrella[order(S_estrella$TInicio, S_estrella$Tramo_id, S_estrella$Tren_id), , drop = FALSE]
   rownames(S_ordenado) <- NULL
 
-  validacion <- validar_horario(S_ordenado, tiempos_ops, secuencia_ops, Cmax_estrella)
+  validacion <- validar_horario(S_ordenado, tiempos_inst, secuencia_ops, Cmax_estrella)
+  info_muertos <- calcular_tiempos_muertos(S_ordenado, Cmax_estrella, N_TRAMOS)
+  info_rutas_tren <- calcular_tiempos_por_ruta_tren(S_ordenado, Cmax_estrella)
 
   list(
     semilla = as.integer(semilla),
-    configuracion = CONFIG_DESC,
+    instancia_nombre = nombre_instancia,
+    usar_kmeans = isTRUE(usar_kmeans),
+    configuracion = config_usada,
     tiempo_ejecucion = tiempo_ejecucion,
     makespan = Cmax_estrella,
+    tiempos_muertos = info_muertos$total,
+    tiempos_muertos_por_tramo = info_muertos$por_tramo,
+    intervalos_muertos_por_tramo = info_muertos$intervalos,
+    tiempos_por_ruta_tren = info_rutas_tren,
     cromosoma = C_estrella,
     calendario = S_ordenado,
     Tm_final = Tm_estrella,
@@ -741,9 +846,7 @@ ejecutar_kmga <- function(semilla) {
 # COMPARACIÓN EXACTA ENTRE DOS CALENDARIOS
 # ------------------------------------------------------------------------------
 horarios_son_iguales <- function(calA, calB) {
-  if (nrow(calA) != nrow(calB)) {
-    return(FALSE)
-  }
+  if (nrow(calA) != nrow(calB)) return(FALSE)
 
   ordA <- calA[order(calA$Tren_id, calA$Tramo_id, calA$TInicio, calA$TFin), , drop = FALSE]
   ordB <- calB[order(calB$Tren_id, calB$Tramo_id, calB$TInicio, calB$TFin), , drop = FALSE]
@@ -757,7 +860,11 @@ horarios_son_iguales <- function(calA, calB) {
 # ------------------------------------------------------------------------------
 # GRÁFICAS DE GANTT CON GGPLOT2 + GRIDEXTRA
 # ------------------------------------------------------------------------------
-construir_plot_gantt <- function(calendario, makespan, semilla, etiqueta_alt, xlim_max) {
+construir_plot_gantt <- function(res, etiqueta_alt, xlim_max) {
+  calendario <- res$calendario
+  makespan <- res$makespan
+  semilla <- res$semilla
+
   colores_tren <- c(
     "T1" = "#1f77b4",
     "T2" = "#2ca02c",
@@ -767,20 +874,52 @@ construir_plot_gantt <- function(calendario, makespan, semilla, etiqueta_alt, xl
   )
 
   rutas_legend <- c(
-    "T1" = "T1 (Expreso A -> D, 30m)",
-    "T2" = "T2 (Local B -> D, 16m)",
-    "T3" = "T3 (Expreso D -> A, 28m)",
-    "T4" = "T4 (Carga A -> C, 24m)",
-    "T5" = "T5 (Local C -> A, 15m)"
+    "T1" = "T1 (Expreso A -> D)",
+    "T2" = "T2 (Local B -> D)",
+    "T3" = "T3 (Expreso D -> A)",
+    "T4" = "T4 (Carga A -> C)",
+    "T5" = "T5 (Local C -> A)"
   )
 
   df <- calendario
   df$Tramo <- factor(df$Tramo, levels = c("R3", "R2", "R1"))
-  df$Tren <- factor(df$Tren, levels = c("T1", "T2", "T3", "T4", "T5"))
+  df$Tren  <- factor(df$Tren, levels = c("T1", "T2", "T3", "T4", "T5"))
   df$y_num <- as.numeric(df$Tramo)
   df$etiqueta <- sprintf("%s\n[%g-%g]", df$Tren, df$TInicio, df$TFin)
 
-  ggplot(df) +
+  # Construir bloques de tiempos muertos por tramo hasta Cmax
+  filas_muertos <- list()
+  for (r_name in names(res$intervalos_muertos_por_tramo)) {
+    huecos <- res$intervalos_muertos_por_tramo[[r_name]]
+    y_val <- match(r_name, c("R3", "R2", "R1"))
+    for (h in huecos) {
+      filas_muertos[[length(filas_muertos) + 1L]] <- data.frame(
+        xmin = h$inicio,
+        xmax = h$fin,
+        ymin = y_val - 0.30,
+        ymax = y_val + 0.30,
+        dur = h$duracion,
+        stringsAsFactors = FALSE
+      )
+    }
+  }
+  df_muertos <- if (length(filas_muertos) > 0L) do.call(rbind, filas_muertos) else NULL
+
+  p <- ggplot(df)
+  if (!is.null(df_muertos) && nrow(df_muertos) > 0L) {
+    p <- p + geom_rect(
+      data = df_muertos,
+      aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+      fill = "#e2e8f0",
+      color = "#94a3b8",
+      linetype = "dashed",
+      linewidth = 0.35,
+      alpha = 0.65,
+      inherit.aes = FALSE
+    )
+  }
+
+  p +
     geom_rect(
       aes(
         xmin = TInicio,
@@ -838,13 +977,21 @@ construir_plot_gantt <- function(calendario, makespan, semilla, etiqueta_alt, xl
       expand = c(0.01, 0)
     ) +
     labs(
-      title = sprintf("Alternativa %s — Semilla %d | Cmax = %g min | 0 Traslapes", etiqueta_alt, semilla, makespan),
+      title = sprintf(
+        "Alternativa %s (%s · %s) — Semilla %d | Cmax = %g min | Tiempos muertos = %g min",
+        etiqueta_alt,
+        res$instancia_nombre,
+        ifelse(etiqueta_alt == "A", "KM-GA 60/40", "GA 100% Aleatorio"),
+        semilla,
+        makespan,
+        res$tiempos_muertos
+      ),
       x = "Tiempo (minutos desde t = 0)",
       y = "Tramo de vía única"
     ) +
-    theme_minimal(base_size = 11.5) +
+    theme_minimal(base_size = 11.2) +
     theme(
-      plot.title = element_text(face = "bold", size = 12.5, color = "#0f172a"),
+      plot.title = element_text(face = "bold", size = 11.6, color = "#0f172a"),
       panel.grid.minor = element_blank(),
       panel.grid.major.y = element_line(color = "#e2e8f0", linewidth = 0.4),
       panel.grid.major.x = element_line(color = "#e2e8f0", linetype = "dotted"),
@@ -860,13 +1007,13 @@ generar_gantts <- function(resA, resB, dir_img) {
   dir.create(dir_img, recursive = TRUE, showWarnings = FALSE)
   xlim_max <- max(resA$makespan, resB$makespan) * 1.14
 
-  pA <- construir_plot_gantt(resA$calendario, resA$makespan, resA$semilla, "A", xlim_max)
-  pB <- construir_plot_gantt(resB$calendario, resB$makespan, resB$semilla, "B", xlim_max)
+  pA <- construir_plot_gantt(resA, "A", xlim_max)
+  pB <- construir_plot_gantt(resB, "B", xlim_max)
 
   ggsave(
     filename = file.path(dir_img, "gantt_A.png"),
     plot = pA,
-    width = 11,
+    width = 11.5,
     height = 4.6,
     dpi = 160,
     bg = "#ffffff"
@@ -875,7 +1022,7 @@ generar_gantts <- function(resA, resB, dir_img) {
   ggsave(
     filename = file.path(dir_img, "gantt_B.png"),
     plot = pB,
-    width = 11,
+    width = 11.5,
     height = 4.6,
     dpi = 160,
     bg = "#ffffff"
@@ -885,20 +1032,21 @@ generar_gantts <- function(resA, resB, dir_img) {
   ggsave(
     filename = file.path(dir_img, "gantt_comparativo.png"),
     plot = combinado,
-    width = 11.5,
-    height = 8.6,
+    width = 11.8,
+    height = 8.8,
     dpi = 160,
     bg = "#ffffff"
   )
 }
 
 # ------------------------------------------------------------------------------
-# EXPORTACIÓN DE CSV, JSON Y MARKDOWN PARA RAG
+# EXPORTACIÓN DE CSV Y JSON PARA RAG-LLM (SIN MARKDOWNS REDUNDANTES DE HORARIOS)
 # ------------------------------------------------------------------------------
 formatear_df_export <- function(res, alt_label) {
   cal <- res$calendario
   data.frame(
     alternativa = rep(alt_label, nrow(cal)),
+    instancia = rep(res$instancia_nombre, nrow(cal)),
     tren = cal$Tren,
     tramo = cal$Tramo,
     inicio = cal$TInicio,
@@ -907,6 +1055,8 @@ formatear_df_export <- function(res, alt_label) {
     espera_tren = cal$Espera_tren,
     fin_tren = as.numeric(res$Tj_final[cal$Tren]),
     makespan = rep(res$makespan, nrow(cal)),
+    tiempos_muertos = rep(res$tiempos_muertos, nrow(cal)),
+    tiempos_muertos_tramo = as.numeric(unlist(res$tiempos_muertos_por_tramo[cal$Tramo])),
     semilla = rep(res$semilla, nrow(cal)),
     configuracion = rep(res$configuracion, nrow(cal)),
     tiempo_ejecucion = rep(res$tiempo_ejecucion, nrow(cal)),
@@ -914,158 +1064,56 @@ formatear_df_export <- function(res, alt_label) {
   )
 }
 
-escribir_markdown_alternativa <- function(res, alt_label, ruta_md) {
-  df <- formatear_df_export(res, alt_label)
-  val <- res$validacion
-  trenes_fin <- sapply(TRENES_META$tren, function(tr) {
-    sub <- df[df$tren == tr, , drop = FALSE]
-    max(sub$fin)
-  })
-  esperas_tren <- sapply(TRENES_META$tren, function(tr) {
-    sub <- df[df$tren == tr, , drop = FALSE]
-    sum(sub$espera_tren)
-  })
-
-  lineas <- c(
-    sprintf("# Horario Candidato — Alternativa %s", alt_label),
-    "",
-    sprintf("- **Identificador:** `Alternativa %s`", alt_label),
-    sprintf("- **Semilla utilizada:** `%d`", res$semilla),
-    sprintf("- **Configuración del algoritmo:** `%s`", res$configuracion),
-    sprintf("- **Parámetros:** `N = %d`, `G = %d`, `k_torneo = %d`, `k = %d`", N_INDIVIDUOS, M_GENERACIONES, K_TORNEO, K_CLUSTERS),
-    sprintf("- **Tiempo de ejecución (s):** `%.4f`", res$tiempo_ejecucion),
-    sprintf("- **Makespan total (Cmax):** `%g` minutos", res$makespan),
-    sprintf(
-      "- **Validación estricta de factibilidad:** `%s` (secuencias=%s, duraciones=%s, sin_traslapes=%s, makespan=%s)",
-      ifelse(val$valido, "VÁLIDO", "INVÁLIDO"),
-      val$secuencias_ok, val$duraciones_ok, val$sin_traslapes_ok, val$makespan_ok
-    ),
-    "",
-    sprintf("## Tabla de programación — Alternativa %s", alt_label),
-    "",
-    "| alternativa | tren | tramo | inicio (min) | fin (min) | duracion (min) | espera_tren (min) | makespan (min) |",
-    "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
+construir_instancia_df <- function(mat_tiempos, mat_ref = NULL) {
+  df <- data.frame(
+    tren = TRENES_META$tren,
+    ruta = TRENES_META$ruta,
+    sentido = TRENES_META$sentido,
+    secuencia_ops = TRENES_META$secuencia_texto,
+    secuencia_tramos = TRENES_META$secuencia_tramos_texto,
+    R1 = as.numeric(mat_tiempos[, "R1"]),
+    R2 = as.numeric(mat_tiempos[, "R2"]),
+    R3 = as.numeric(mat_tiempos[, "R3"]),
+    tiempo_total = as.numeric(rowSums(mat_tiempos)),
+    stringsAsFactors = FALSE
   )
-
-  for (i in seq_len(nrow(df))) {
-    lineas <- c(lineas, sprintf(
-      "| %s | %s | %s | %g | %g | %g | %g | %g |",
-      df$alternativa[i], df$tren[i], df$tramo[i],
-      df$inicio[i], df$fin[i], df$duracion[i], df$espera_tren[i], df$makespan[i]
-    ))
+  if (!is.null(mat_ref)) {
+    df$delta_R1 <- as.numeric(mat_tiempos[, "R1"] - mat_ref[, "R1"])
+    df$delta_R2 <- as.numeric(mat_tiempos[, "R2"] - mat_ref[, "R2"])
+    df$delta_R3 <- as.numeric(mat_tiempos[, "R3"] - mat_ref[, "R3"])
+    df$delta_total <- as.numeric(rowSums(mat_tiempos) - rowSums(mat_ref))
   }
-
-  lineas <- c(
-    lineas,
-    "",
-    sprintf("## Resumen por tren y por tramo — Alternativa %s", alt_label),
-    ""
-  )
-
-  for (tr in names(trenes_fin)) {
-    lineas <- c(lineas, sprintf(
-      "- **%s**: finaliza en `t = %g` min; espera acumulada = `%g` min.",
-      tr, trenes_fin[[tr]], esperas_tren[[tr]]
-    ))
-  }
-
-  lineas <- c(lineas, "")
-  for (r in names(res$Tm_final)) {
-    lineas <- c(lineas, sprintf("- **Tramo %s**: último uso finaliza en `t = %g` min.", r, res$Tm_final[[r]]))
-  }
-
-  writeLines(lineas, con = ruta_md, useBytes = FALSE)
-}
-
-escribir_markdown_comparativa <- function(resA, resB, semilla_solicitada_B, semillas_intentadas_B, ruta_md) {
-  cmaxA <- resA$makespan
-  cmaxB <- resB$makespan
-  diff_cmax <- abs(cmaxA - cmaxB)
-
-  if (cmaxA < cmaxB) {
-    ganador_tiempo <- sprintf("La Alternativa A termina antes por %g minutos (A: %g min vs B: %g min).", diff_cmax, cmaxA, cmaxB)
-  } else if (cmaxB < cmaxA) {
-    ganador_tiempo <- sprintf("La Alternativa B termina antes por %g minutos (B: %g min vs A: %g min).", diff_cmax, cmaxB, cmaxA)
-  } else {
-    ganador_tiempo <- sprintf("Ambas alternativas tienen exactamente el mismo makespan de %g minutos (diferencia de 0 minutos).", cmaxA)
-  }
-
-  espera_total_A <- sum(resA$calendario$Espera_tren)
-  espera_total_B <- sum(resB$calendario$Espera_tren)
-
-  lineas <- c(
-    "# Comparativa Objetiva de Horarios — Alternativa A vs Alternativa B",
-    "",
-    "Este documento compara objetivamente las métricas de los dos horarios factibles y distintos generados por el motor KM-GA en R, sin emitir recomendaciones ni juicios de valor.",
-    "",
-    "## Métricas globales",
-    "",
-    "| Métrica | Alternativa A | Alternativa B |",
-    "| :--- | :---: | :---: |",
-    sprintf("| Semilla utilizada | %d | %d |", resA$semilla, resB$semilla),
-    sprintf("| Configuración | %s | %s |", resA$configuracion, resB$configuracion),
-    sprintf("| Makespan (Cmax) | %g min | %g min |", cmaxA, cmaxB),
-    sprintf("| Tiempo de ejecución | %.4f s | %.4f s |", resA$tiempo_ejecucion, resB$tiempo_ejecucion),
-    sprintf("| Espera acumulada de trenes | %g min | %g min |", espera_total_A, espera_total_B),
-    sprintf(
-      "| Validación estricta (0 traslapes) | %s | %s |",
-      ifelse(resA$validacion$valido, "VÁLIDO", "INVÁLIDO"),
-      ifelse(resB$validacion$valido, "VÁLIDO", "INVÁLIDO")
-    ),
-    "",
-    "## Comparación de tiempo de finalización (Makespan)",
-    "",
-    sprintf("- **Resultado de comparación temporal:** %s", ganador_tiempo),
-    sprintf("- **Diferencia absoluta de makespan:** `%g` minutos.", diff_cmax),
-    sprintf(
-      "- **Control automático de semillas para B:** semilla solicitada = `%d`; semilla final utilizada = `%d`; semillas evaluadas = `%s`.",
-      semilla_solicitada_B, resB$semilla, paste(semillas_intentadas_B, collapse = ", ")
-    ),
-    "",
-    "## Tiempo de finalización por tren (minutos)",
-    "",
-    "| Tren | Fin en Alternativa A (min) | Fin en Alternativa B (min) | Diferencia (B - A) |",
-    "| :--- | :---: | :---: | :---: |"
-  )
-
-  for (tr in TRENES_META$tren) {
-    finA <- max(resA$calendario$TFin[resA$calendario$Tren == tr])
-    finB <- max(resB$calendario$TFin[resB$calendario$Tren == tr])
-    lineas <- c(lineas, sprintf("| %s | %g | %g | %+g |", tr, finA, finB, finB - finA))
-  }
-
-  writeLines(lineas, con = ruta_md, useBytes = FALSE)
+  df
 }
 
 # ------------------------------------------------------------------------------
 # EJECUCIÓN COMPLETA Y EXPORTACIÓN
 # ------------------------------------------------------------------------------
 ejecutar_y_exportar <- function(semillaA = 123L, semillaB = 456L, root = ".") {
-  dir_datos <- file.path(root, "datos")
+  dir_datos  <- file.path(root, "datos")
   dir_corpus <- file.path(root, "corpus")
-  dir_img <- file.path(root, "src", "static", "images")
+  dir_img    <- file.path(root, "src", "static", "images")
 
   dir.create(dir_datos, recursive = TRUE, showWarnings = FALSE)
   dir.create(dir_corpus, recursive = TRUE, showWarnings = FALSE)
   dir.create(dir_img, recursive = TRUE, showWarnings = FALSE)
 
-  cat(sprintf("Ejecutando KM-GA para Alternativa A (semilla = %d)...\n", semillaA))
-  resA <- ejecutar_kmga(semillaA)
+  cat(sprintf("Ejecutando KM-GA (60%% aleatorio + 40%% K-Means/STPT) sobre Instancia A (semilla = %d)...\n", semillaA))
+  resA <- ejecutar_kmga(semillaA, tiempos_inst = tiempos_ops_A, usar_kmeans = TRUE, nombre_instancia = "Instancia A")
   if (!resA$validacion$valido) {
     stop(paste("Alternativa A no es factible:", paste(resA$validacion$errores, collapse = "; ")))
   }
 
-  # Búsqueda y control automático de semilla para B != A
+  # Búsqueda y control automático de semilla para Alternativa B (Instancia B + GA Base 100% aleatorio) != A
   candidatas <- unique(c(semillaB, SEMILLAS_CANDIDATAS))
-  candidatas <- candidatas[candidatas != semillaA]
 
   resB <- NULL
   semillas_intentadas_B <- integer(0)
 
   for (s_cand in candidatas) {
     semillas_intentadas_B <- c(semillas_intentadas_B, s_cand)
-    cat(sprintf("Probando KM-GA para Alternativa B (semilla = %d)...\n", s_cand))
-    candB <- ejecutar_kmga(s_cand)
+    cat(sprintf("Probando GA Base (100%% aleatorio) sobre Instancia B (semilla = %d)...\n", s_cand))
+    candB <- ejecutar_kmga(s_cand, tiempos_inst = tiempos_ops_B, usar_kmeans = FALSE, nombre_instancia = "Instancia B")
 
     if (candB$validacion$valido && !horarios_son_iguales(resA$calendario, candB$calendario)) {
       resB <- candB
@@ -1079,7 +1127,7 @@ ejecutar_y_exportar <- function(semillaA = 123L, semillaB = 456L, root = ".") {
     stop("No se encontró un Horario B factible y distinto al Horario A en las semillas candidatas.")
   }
 
-  # Exportar CSVs
+  # Exportar CSVs en datos/ (fuentes directas para el RAG-LLM)
   dfA <- formatear_df_export(resA, "A")
   dfB <- formatear_df_export(resB, "B")
   dfComb <- rbind(dfA, dfB)
@@ -1088,19 +1136,31 @@ ejecutar_y_exportar <- function(semillaA = 123L, semillaB = 456L, root = ".") {
   write.csv(dfB, file.path(dir_datos, "horario_B.csv"), row.names = FALSE)
   write.csv(dfComb, file.path(dir_datos, "horarios_combinados.csv"), row.names = FALSE)
 
-  # Exportar Markdown al corpus
-  escribir_markdown_alternativa(resA, "A", file.path(dir_corpus, "horario_A.md"))
-  escribir_markdown_alternativa(resB, "B", file.path(dir_corpus, "horario_B.md"))
-  escribir_markdown_comparativa(resA, resB, semillaB, semillas_intentadas_B, file.path(dir_corpus, "comparativa_horarios.md"))
+  # Limpiar markdowns redundantes de horarios en corpus/ si existían de versiones previas
+  for (md_viejo in c("horario_A.md", "horario_B.md", "comparativa_horarios.md")) {
+    ruta_vieja <- file.path(dir_corpus, md_viejo)
+    if (file.exists(ruta_vieja)) {
+      unlink(ruta_vieja)
+    }
+  }
 
   # Exportar Gantt PNGs
   generar_gantts(resA, resB, dir_img)
 
-  # Preparar JSON resumen estructurado
+  # Preparar JSON resumen estructurado (fuente principal de metadatos y comparativa para el RAG-LLM)
   diff_cmax <- abs(resA$makespan - resB$makespan)
   mas_rapido <- if (resA$makespan < resB$makespan) {
     "A"
   } else if (resB$makespan < resA$makespan) {
+    "B"
+  } else {
+    "EMPATE"
+  }
+
+  diff_muertos <- abs(resA$tiempos_muertos - resB$tiempos_muertos)
+  menor_muertos <- if (resA$tiempos_muertos < resB$tiempos_muertos) {
+    "A"
+  } else if (resB$tiempos_muertos < resA$tiempos_muertos) {
     "B"
   } else {
     "EMPATE"
@@ -1111,11 +1171,15 @@ ejecutar_y_exportar <- function(semillaA = 123L, semillaB = 456L, root = ".") {
     list(
       id = paste0("ALT-", alt_label, "-S", res$semilla),
       alternativa = alt_label,
+      instancia_nombre = res$instancia_nombre,
       semilla = res$semilla,
       configuracion = res$configuracion,
       tiempo_ejecucion = res$tiempo_ejecucion,
       makespan = res$makespan,
-      espera_total = sum(res$calendario$Espera_tren),
+      tiempos_muertos = res$tiempos_muertos,
+      tiempos_muertos_por_tramo = res$tiempos_muertos_por_tramo,
+      intervalos_muertos_por_tramo = res$intervalos_muertos_por_tramo,
+      tiempos_por_ruta_tren = res$tiempos_por_ruta_tren,
       tm_final = as.list(res$Tm_final),
       tj_final = as.list(res$Tj_final),
       validacion = res$validacion,
@@ -1123,18 +1187,8 @@ ejecutar_y_exportar <- function(semillaA = 123L, semillaB = 456L, root = ".") {
     )
   }
 
-  instancia_df <- data.frame(
-    tren = TRENES_META$tren,
-    ruta = TRENES_META$ruta,
-    sentido = TRENES_META$sentido,
-    secuencia_ops = TRENES_META$secuencia_texto,
-    secuencia_tramos = TRENES_META$secuencia_tramos_texto,
-    R1 = tiempos_ops[, "R1"],
-    R2 = tiempos_ops[, "R2"],
-    R3 = tiempos_ops[, "R3"],
-    tiempo_total = rowSums(tiempos_ops),
-    stringsAsFactors = FALSE
-  )
+  instancia_A_df <- construir_instancia_df(tiempos_ops_A)
+  instancia_B_df <- construir_instancia_df(tiempos_ops_B, mat_ref = tiempos_ops_A)
 
   resumen_json <- list(
     generado_en = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
@@ -1148,14 +1202,48 @@ ejecutar_y_exportar <- function(semillaA = 123L, semillaB = 456L, root = ".") {
       n_kmeans_stpt = resA$init_info$n_km_stpt,
       permutacion_stpt_base = resA$init_info$permutacion_stpt_base,
       clusters = resA$init_info$clusters,
-      configuracion = CONFIG_DESC
+      configuracion = sprintf("Alt A: %s | Alt B: %s", CONFIG_DESC_A, CONFIG_DESC_B),
+      configuracion_A = CONFIG_DESC_A,
+      configuracion_B = CONFIG_DESC_B
     ),
     red = list(
       descripcion = "Estación A — R1 — Estación B — R2 — Estación C — R3 — Estación D",
+      regla_via_unica = "Cada tramo (R1, R2, R3) es de vía única bidireccional con capacidad unitaria: máximo 1 tren simultáneo por tramo (0 traslapes).",
       estaciones = c("Estación A", "Estación B", "Estación C", "Estación D"),
       tramos = c("R1", "R2", "R3")
     ),
-    instancia = instancia_df,
+    definicion_metricas = list(
+      makespan = "Tiempo transcurrido desde t = 0 hasta que termina su último tramo el último tren de la red (Cmax).",
+      fin_tren = "Minuto exacto en el que cada tren completa el último tramo de su recorrido.",
+      tiempos_muertos = "Suma de todos los minutos dentro del intervalo [0, Cmax] en los que cada tramo (R1, R2, R3) no está siendo recorrido por ningún tren: sum_r (Cmax - ocupacion_total_tramo_r)."
+    ),
+    supuestos_y_limitaciones = list(
+      disponibilidad_inicial = "Todos los trenes (T1-T5) están disponibles desde t = 0.",
+      espera_estaciones = "Se permite esperar en las estaciones sin límite de capacidad ni penalización energética.",
+      datos_no_modelados = c(
+        "No se dispone de información ni se modela demanda real de pasajeros, ocupación de vagones o boletaje.",
+        "No se modelan costos operativos, tarifas, ingresos ni prioridades comerciales.",
+        "No se modelan tiempos de seguridad adicionales (headways), señalización, asignación de andenes, clima ni mantenimiento."
+      ),
+      alcance = "Prototipo académico de optimización combinatoria (KM-GA/GA en R) y consulta documental RAG-LLM; no es un modelo operativo ferroviario real ni emite recomendaciones subjetivas."
+    ),
+    instancia = instancia_A_df,
+    instancia_A = instancia_A_df,
+    instancia_B = instancia_B_df,
+    carga_tramos = list(
+      instancia_A = list(
+        R1 = as.numeric(sum(tiempos_ops_A[, "R1"])),
+        R2 = as.numeric(sum(tiempos_ops_A[, "R2"])),
+        R3 = as.numeric(sum(tiempos_ops_A[, "R3"])),
+        total = as.numeric(sum(tiempos_ops_A))
+      ),
+      instancia_B = list(
+        R1 = as.numeric(sum(tiempos_ops_B[, "R1"])),
+        R2 = as.numeric(sum(tiempos_ops_B[, "R2"])),
+        R3 = as.numeric(sum(tiempos_ops_B[, "R3"])),
+        total = as.numeric(sum(tiempos_ops_B))
+      )
+    ),
     control_semillas = list(
       semilla_A = resA$semilla,
       semilla_solicitada_B = as.integer(semillaB),
@@ -1167,7 +1255,13 @@ ejecutar_y_exportar <- function(semillaA = 123L, semillaB = 456L, root = ".") {
       makespan_A = resA$makespan,
       makespan_B = resB$makespan,
       diferencia_makespan = diff_cmax,
-      horario_mas_corto = mas_rapido
+      horario_mas_corto = mas_rapido,
+      tiempos_muertos_A = resA$tiempos_muertos,
+      tiempos_muertos_B = resB$tiempos_muertos,
+      diferencia_tiempos_muertos = diff_muertos,
+      menor_tiempos_muertos = menor_muertos,
+      tiempos_muertos_por_tramo_A = resA$tiempos_muertos_por_tramo,
+      tiempos_muertos_por_tramo_B = resB$tiempos_muertos_por_tramo
     ),
     alternativa_A = construir_resumen_alt(resA, "A"),
     alternativa_B = construir_resumen_alt(resB, "B")
@@ -1180,18 +1274,22 @@ ejecutar_y_exportar <- function(semillaA = 123L, semillaB = 456L, root = ".") {
     pretty = TRUE
   )
 
-  cat("\n=== RESUMEN KM-GA TRENES ===\n")
+  cat("\n=== RESUMEN KM-GA / GA BASE TRENES (2 INSTANCIAS) ===\n")
   cat(sprintf(
-    "Alternativa A -> Semilla: %d | Cmax: %g min | Tiempo: %.4fs | Válido: %s\n",
-    resA$semilla, resA$makespan, resA$tiempo_ejecucion, resA$validacion$valido
+    "Alternativa A [Instancia A · KM-GA 60/40]       -> Semilla: %d | Cmax: %g min | Tiempos muertos: %g min (R1=%g, R2=%g, R3=%g) | Tiempo: %.4fs | Válido: %s\n",
+    resA$semilla, resA$makespan, resA$tiempos_muertos,
+    resA$tiempos_muertos_por_tramo$R1, resA$tiempos_muertos_por_tramo$R2, resA$tiempos_muertos_por_tramo$R3,
+    resA$tiempo_ejecucion, resA$validacion$valido
   ))
   cat(sprintf(
-    "Alternativa B -> Semilla: %d | Cmax: %g min | Tiempo: %.4fs | Válido: %s\n",
-    resB$semilla, resB$makespan, resB$tiempo_ejecucion, resB$validacion$valido
+    "Alternativa B [Instancia B · GA 100%% Aleatorio] -> Semilla: %d | Cmax: %g min | Tiempos muertos: %g min (R1=%g, R2=%g, R3=%g) | Tiempo: %.4fs | Válido: %s\n",
+    resB$semilla, resB$makespan, resB$tiempos_muertos,
+    resB$tiempos_muertos_por_tramo$R1, resB$tiempos_muertos_por_tramo$R2, resB$tiempos_muertos_por_tramo$R3,
+    resB$tiempo_ejecucion, resB$validacion$valido
   ))
   cat(sprintf(
-    "Diferencia de Cmax: %g min | Horarios distintos: %s\n",
-    diff_cmax, !horarios_son_iguales(resA$calendario, resB$calendario)
+    "Diferencia de Cmax: %g min | Diferencia Tiempos muertos: %g min | Horarios distintos: %s\n",
+    diff_cmax, diff_muertos, !horarios_son_iguales(resA$calendario, resB$calendario)
   ))
 
   invisible(resumen_json)

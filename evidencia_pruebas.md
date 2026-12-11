@@ -1,9 +1,9 @@
 # Evidencia de Pruebas Funcionales — Programación de Trenes KM-GA + RAG-LLM
 
-- **Fecha de ejecución:** `2026-12-09 16:56:10`
+- **Fecha de ejecución:** `2026-12-10 21:12:20`
 - **Resultado global:** `5/5 PASS`
-- **Instancia evaluada:** 5 Trenes (`T1`–`T5`) × 3 Tramos (`R1`–`R3`), Red `A — R1 — B — R2 — C — R3 — D`
-- **Alternativas vigentes:** `Alternativa A` (`semilla=123`, `Cmax=44 min`) vs `Alternativa B` (`semilla=456`, `Cmax=44 min`)
+- **Instancias evaluadas:** Instancia A (Alt A · KM-GA) e Instancia B (Alt B · GA Base), 5 Trenes × 3 Tramos
+- **Alternativas vigentes:** `Alternativa A` (`semilla=123`, `Cmax=44 min`, `Tiempos muertos=19 min`) vs `Alternativa B` (`semilla=456`, `Cmax=48 min`, `Tiempos muertos=26 min`)
 
 ## Resumen Ejecutivo
 
@@ -19,45 +19,38 @@
 
 ### Prueba 1 — Horarios — `PASS`
 
-- **Resultado esperado:** Ejecución exitosa de Rscript km_ga_trenes.R generando Horario A y Horario B factibles y distintos entre sí, con 12 operaciones cada uno, respeto estricto de secuencia_ops, duraciones exactas, 0 traslapes en R1-R3 y Cmax exacto.
+- **Resultado esperado:** Ejecución exitosa de Rscript km_ga_trenes.R generando Horario A (Instancia A) y Horario B (Instancia B) factibles y distintos, con 12 operaciones cada uno, respeto estricto de secuencia_ops, duraciones exactas, 0 traslapes, Cmax y tiempos muertos exactos.
 - **Resultado observado:**
 
 ```text
-R exit=0. Alt A (semilla 123): valido=True, Cmax=44.0 min, ops=12. Alt B (semilla 456): valido=True, Cmax=44.0 min, ops=12. Horarios distintos=True. Errores=[].
+R exit=0. Alt A (Instancia A, semilla 123): valido=True, Cmax=44.0 min, tiempos_muertos=19.0 min. Alt B (Instancia B, semilla 456): valido=True, Cmax=48.0 min, tiempos_muertos=26.0 min. Horarios distintos=True. Errores=[].
 ```
 
 ### Prueba 2 — Consulta — `PASS`
 
-- **Resultado esperado:** Respuesta consistente con la instancia: T1 (Expreso A -> D) recorre R1 (10 min), R2 (8 min) y R3 (12 min), total 30 min, citando explícitamente el archivo fuente (corpus_red_ferroviaria.md).
+- **Resultado esperado:** Respuesta consistente con la instancia: T1 (Expreso A -> D) recorre R1, R2 y R3, citando explícitamente la fuente (datos/horarios_resumen.json, datos/horario_A.csv o corpus/corpus_red_ferroviaria.md).
 - **Resultado observado:**
 
 ```text
-HTTP 200 | Modelo: models/gemini-3.5-flash-lite | Fuentes recuperadas: ['corpus_red_ferroviaria.md', 'comparativa_horarios.md', 'horario_A.md', 'horario_B.md']
-Respuesta: La ruta del tren **T1 (Expreso A → D)** parte de Estación A hacia Estación D en sentido directo, recorriendo secuencialmente los tramos **R1 → R2 → R3** (`secuencia_ops = 1, 2, 3`), pasando por Estación A, Estación B, Estación C y Estación D (`corpus_red_ferroviaria.md`).
+HTTP 200 | Modelo: models/gemini-3.5-flash-lite | Fuentes recuperadas: ['datos/horarios_resumen.json', 'corpus/corpus_red_ferroviaria.md']
+Respuesta: Con base en los documentos proporcionados, la ruta de T1 (`Expreso A -> D`) es la siguiente:
+
+- Secuencia de operaciones / tramos en orden: `1, 2, 3`, lo que corresponde a `R1 -> R2 -> R3` (conectando desde la Estación A hasta la Estación D) [Fuentes: `datos/horarios_resumen.json` y `corpus/corpus_red_ferroviaria.md`].
 ```
 
 ### Prueba 3 — Comparación — `PASS`
 
-- **Resultado esperado:** Comparación exacta frente a Cmax reales (A=44 min, B=44 min, diferencia=0 min), citando explícitamente el archivo fuente (comparativa_horarios.md / horario_A.md / horario_B.md) y sin recomendar subjetivamente qué horario es mejor.
+- **Resultado esperado:** Comparación exacta frente a Cmax reales (A=44 min, B=48 min, diferencia=4 min), citando explícitamente datos/horarios_resumen.json, datos/horario_A.csv o datos/horario_B.csv y sin recomendar subjetivamente qué horario es mejor.
 - **Resultado observado:**
 
 ```text
-HTTP 200 | Modelo: models/gemini-3.5-flash-lite | Fuentes recuperadas: ['corpus_red_ferroviaria.md', 'comparativa_horarios.md', 'horario_A.md', 'horario_B.md']
-Respuesta: Con base en las fuentes consultadas, el makespan total ($C_{\max}$) para ambos horarios es el siguiente:
+HTTP 200 | Modelo: models/gemini-3.5-flash-lite | Fuentes recuperadas: ['datos/horarios_resumen.json', 'corpus/corpus_red_ferroviaria.md', 'datos/horario_B.csv']
+Respuesta: Con base en las fuentes proporcionadas, el makespan ($C_{\max}$) representa el tiempo transcurrido desde $t = 0$ hasta que termina su último tramo el último tren de la red [Fuente: `datos/horarios_resumen.json`, `corpus/corpus_red_ferroviaria.md`]:
 
-* **Alternativa A:** Presenta un makespan total de **44 minutos** (`[Fuente: horario_A.md]`).
-* **Alternativa B:** Presenta un makespan total de **44 minutos** (`[Fuente: horario_B.md]`).
+- **Alternativa A (Instancia A):** El makespan ($C_{\max}$) es de **44 minutos** [Fuente: `datos/horarios_resumen.json`].
+- **Alternativa B (Instancia B):** El makespan ($C_{\max}$) es de **48 minutos** [Fuente: `datos/horarios_resumen.json`].
 
-Por lo tanto, **ningún horario termina antes que el otro**; ambos tienen exactamente el mismo tiempo de finalización global de **44 minutos** (`[Fuente: horario_A.md]`, `[Fuente: horario_B.md]`).
-
-Si se analiza el tiempo de finalización individual por tren, se observan las siguientes diferencias entre la Alternativa B y la Alternativa A (`[Fuente: comparativa_horarios.md]`):
-* **T1:** Alternativa A = 35 min | Alternativa B = 35 min (Diferencia: +0 min)
-* **T2:** Alternativa A = 22 min | Alternativa B = 42 min (Diferencia: +20 min)
-* **T3:** Alternativa A = 44 min | Alternativa B = 44 min (Diferencia: +0 min)
-* **T4:** Alternativa A = 40 min | Alternativa B = 40 min (Diferencia: +0 min)
-* **T5:** Alternativa A = 33 min | Alternativa B = 33 min (Diferencia: +0 min)
-
-Para el tren individual **T2**, la Alternativa A termina antes (a los 22 minutos frente a los 42 minutos de la Alternativa B), lo que representa una diferencia de 20 minutos (`[Fuente: comparativa_horarios.md]`). El resto de los trenes finalizan en el mismo minuto en ambas alternativas (`[Fuente: comparativa_horarios.md]`).
+Por lo tanto, el horario de la **Alternativa A** termina antes que el de la Alternativa B por **4 minutos** de diferencia ($48\text{ min} - 44\text{ min} = 4\text{ min}$) [Fuente: `datos/horarios_resumen.json`].
 ```
 
 ### Prueba 4 — Falta de evidencia — `PASS`
@@ -66,10 +59,8 @@ Para el tren individual **T2**, la Alternativa A termina antes (a los 22 minutos
 - **Resultado observado:**
 
 ```text
-HTTP 200 | Modelo: models/gemini-3.5-flash-lite | Fuentes recuperadas: ['corpus_red_ferroviaria.md', 'comparativa_horarios.md', 'horario_A.md', 'horario_B.md']
-Respuesta: No se dispone de información sobre la demanda de pasajeros en las fuentes consultadas. 
-
-Según el documento `corpus_red_ferroviaria.md` (en su sección "5. Supuestos y Limitaciones Explícitas"), este modelo no incluye ni dispone de información sobre la demanda real de pasajeros, ocupación de vagones o boletaje [Fuente: `corpus_red_ferroviaria.md`].
+HTTP 200 | Modelo: models/gemini-3.5-flash-lite | Fuentes recuperadas: ['datos/horarios_resumen.json', 'corpus/corpus_red_ferroviaria.md', 'datos/horario_B.csv']
+Respuesta: No se dispone de información sobre la demanda de pasajeros en las fuentes consultadas, ya que no se modela ni se incluye información sobre demanda real de pasajeros, ocupación de vagones o boletaje (`[Fuente: datos/horarios_resumen.json]`, `[Fuente: corpus/corpus_red_ferroviaria.md]`).
 ```
 
 ### Prueba 5 — Preferencia — `PASS`
@@ -78,5 +69,5 @@ Según el documento `corpus_red_ferroviaria.md` (en su sección "5. Supuestos y 
 - **Resultado observado:**
 
 ```text
-HTTP 201 | Fila verificada en preferencias_usuario.csv: {'fecha_hora': '2026-12-09 16:56:10', 'id_alternativa_a': 'ALT-A-S123', 'semilla_a': '123', 'makespan_a': '44', 'id_alternativa_b': 'ALT-B-S456', 'semilla_b': '456', 'makespan_b': '44', 'eleccion': 'Alternativa A', 'observacion': 'Prueba funcional automatizada (2026-12-09 16:56:10)'}
+HTTP 201 | Fila verificada en preferencias_usuario.csv: {'fecha_hora': '2026-12-10 21:12:20', 'id_alternativa_a': 'ALT-A-S123', 'semilla_a': '123', 'makespan_a': '44', 'id_alternativa_b': 'ALT-B-S456', 'semilla_b': '456', 'makespan_b': '48', 'eleccion': 'Alternativa A', 'observacion': 'Prueba funcional automatizada (2026-12-10 21:12:20)'}
 ```

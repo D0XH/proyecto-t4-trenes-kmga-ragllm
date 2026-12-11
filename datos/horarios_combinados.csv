@@ -1,25 +1,25 @@
-"alternativa","tren","tramo","inicio","fin","duracion","espera_tren","fin_tren","makespan","semilla","configuracion","tiempo_ejecucion"
-"A","T1","R1",0,10,10,0,35,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T5","R2",0,6,6,0,33,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T3","R3",0,10,10,0,44,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T2","R2",6,15,9,6,22,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T4","R1",10,24,14,10,40,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T1","R2",15,23,8,5,35,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T2","R3",15,22,7,0,22,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T3","R2",23,30,7,13,44,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T1","R3",23,35,12,0,35,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T5","R1",24,33,9,18,33,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T4","R2",30,40,10,6,40,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"A","T3","R1",33,44,11,3,44,44,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",13.608
-"B","T4","R1",0,14,14,0,42,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T2","R2",0,9,9,0,17,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T3","R3",0,10,10,0,44,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T5","R2",9,15,6,9,33,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T2","R3",10,17,7,1,17,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T1","R1",14,24,10,14,44,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T3","R2",15,22,7,5,44,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T5","R1",24,33,9,9,33,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T1","R2",24,32,8,0,44,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T4","R2",32,42,10,18,42,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T1","R3",32,44,12,0,44,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
-"B","T3","R1",33,44,11,11,44,44,557,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",12.898
+"alternativa","instancia","tren","tramo","inicio","fin","duracion","espera_tren","fin_tren","makespan","tiempos_muertos","tiempos_muertos_tramo","semilla","configuracion","tiempo_ejecucion"
+"A","Instancia A","T1","R1",0,10,10,0,35,44,19,0,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T5","R2",0,6,6,0,33,44,19,4,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T3","R3",0,10,10,0,44,44,19,15,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T2","R2",6,15,9,6,22,44,19,4,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T4","R1",10,24,14,10,40,44,19,0,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T1","R2",15,23,8,5,35,44,19,4,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T2","R3",15,22,7,0,22,44,19,15,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T3","R2",23,30,7,13,44,44,19,4,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T1","R3",23,35,12,0,35,44,19,15,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T5","R1",24,33,9,18,33,44,19,0,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T4","R2",30,40,10,6,40,44,19,4,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"A","Instancia A","T3","R1",33,44,11,3,44,44,19,0,123,"KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",15.102
+"B","Instancia B","T4","R1",0,15,15,0,45,48,26,0,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T5","R2",0,6,6,0,36,48,26,6,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T3","R3",0,9,9,0,48,48,26,20,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T3","R2",9,17,8,0,48,48,26,6,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T1","R1",15,26,11,15,46,48,26,0,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T2","R2",17,27,10,17,35,48,26,6,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T5","R1",26,36,10,20,36,48,26,0,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T1","R2",27,34,7,1,46,48,26,6,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T2","R3",27,35,8,0,35,48,26,20,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T4","R2",34,45,11,19,45,48,26,6,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T1","R3",35,46,11,1,46,48,26,20,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925
+"B","Instancia B","T3","R1",36,48,12,19,48,48,26,0,456,"GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",14.925

@@ -4,3 +4,5 @@ fecha_hora,id_alternativa_a,semilla_a,makespan_a,id_alternativa_b,semilla_b,make
 2026-12-09 12:26:14,ALT-A-S123,123,44,ALT-B-S456,456,44,Alternativa A,Prueba funcional automatizada (2026-12-09 12:26:14)
 2026-12-09 16:56:10,ALT-A-S123,123,44,ALT-B-S456,456,44,Alternativa A,Prueba funcional automatizada (2026-12-09 16:56:10)
 2026-12-09 21:27:21,ALT-A-S123,123,44,ALT-B-S557,557,44,Alternativa A,Solo en 1 tren se aumento 5 minutos el tiempo total de su recorrido
+2026-12-10 21:12:20,ALT-A-S123,123,44,ALT-B-S456,456,48,Alternativa A,Prueba funcional automatizada (2026-12-10 21:12:20)
+2026-12-10 21:51:06,ALT-A-S123,123,44,ALT-B-S456,456,48,Alternativa A,

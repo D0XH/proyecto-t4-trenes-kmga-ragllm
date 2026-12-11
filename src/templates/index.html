@@ -21,7 +21,8 @@
         <div>
           <h1>Control Ferroviario KM-GA &amp; Asistente RAG-LLM</h1>
           <p class="subtitle">
-            Optimización en R (5 Trenes × 3 Tramos de Vía Única) + Consulta Documental con FAISS &amp; Gemini API
+            Optimización en R (2 Instancias · 5 Trenes × 3 Tramos de Vía Única) + RAG-LLM directo sobre CSV/JSON (FAISS
+            &amp; Gemini API)
           </p>
         </div>
       </div>
@@ -31,7 +32,7 @@
       </div>
     </div>
     <nav class="section-nav">
-      <a href="#sec-instancia">1. Red e Instancia KM-GA</a>
+      <a href="#sec-instancia">1. Red e Instancias A/B</a>
       <a href="#sec-gantt">2. Gantt Comparativo</a>
       <a href="#sec-rag">3. Consultas RAG-LLM</a>
       <a href="#sec-preferencias">4. Preferencia del Operador</a>
@@ -39,13 +40,14 @@
   </header>
 
   <main class="container">
-    <!-- SECCIÓN 1: RED, INSTANCIA Y EJECUCIÓN KM-GA -->
+    <!-- SECCIÓN 1: RED, INSTANCIAS A/B Y EJECUCIÓN KM-GA -->
     <section id="sec-instancia" class="card">
       <div class="card-header">
         <div>
-          <h2>1. Red Lineal, Instancia y Motor KM-GA (R)</h2>
+          <h2>1. Red Lineal, Instancias (A vs. B) y Motor en R</h2>
           <p class="muted">
-            Corredor bidireccional de vía única (capacidad máxima: 1 tren simultáneo por tramo).
+            Misma topología y rutas (<code>secuencia_ops</code>), pero cada alternativa evalúa su propia matriz de
+            tiempos por tramo.
           </p>
         </div>
         <form id="kmga-form" class="seed-controls">
@@ -76,33 +78,68 @@
         <div class="station"><span>Estación D</span></div>
       </div>
 
-      <!-- Parámetros y tabla de instancia -->
-      <div class="grid-two-asymmetric">
-        <div class="subpanel">
-          <h3>Instancia Fija (5 Trenes × 3 Tramos)</h3>
+      <!-- Dos instancias lado a lado resaltando variaciones en B -->
+      <div class="grid-two">
+        <div class="subpanel instance-panel-a">
+          <div class="instance-head">
+            <h3>Instancia A — Base (Alternativa A · KM-GA 60/40)</h3>
+            <span class="alt-badge alt-a">Tiempos base</span>
+          </div>
           <div class="table-wrap">
-            <table id="tabla-instancia">
+            <table id="tabla-instancia-a">
               <thead>
                 <tr>
                   <th>Tren</th>
                   <th>Ruta y sentido</th>
-                  <th>secuencia_ops</th>
-                  <th>R1 (min)</th>
-                  <th>R2 (min)</th>
-                  <th>R3 (min)</th>
+                  <th>Secuencia</th>
+                  <th>R1 (m)</th>
+                  <th>R2 (m)</th>
+                  <th>R3 (m)</th>
                   <th>Total</th>
                 </tr>
               </thead>
               <tbody></tbody>
+              <tfoot id="tfoot-instancia-a"></tfoot>
             </table>
           </div>
         </div>
 
-        <div class="subpanel">
-          <h3>Configuración Fija KM-GA</h3>
-          <ul id="lista-parametros" class="kv-list"></ul>
-          <h4>Clústeres K-Means (k = 2) + Regla STPT</h4>
-          <div id="clusters-info" class="clusters-grid"></div>
+        <div class="subpanel instance-panel-b">
+          <div class="instance-head">
+            <h3>Instancia B — Variación (Alternativa B · GA 100% Aleatorio)</h3>
+            <span class="alt-badge alt-b">Tiempos modificados (±1m)</span>
+          </div>
+          <div class="table-wrap">
+            <table id="tabla-instancia-b">
+              <thead>
+                <tr>
+                  <th>Tren</th>
+                  <th>Ruta y sentido</th>
+                  <th>Secuencia</th>
+                  <th>R1 (m)</th>
+                  <th>R2 (m)</th>
+                  <th>R3 (m)</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+              <tfoot id="tfoot-instancia-b"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Configuración del motor y clústeres -->
+      <div class="subpanel config-strip">
+        <div class="grid-two-asymmetric">
+          <div>
+            <h3>Configuración del Motor (Alt. A vs. Alt. B)</h3>
+            <ul id="lista-parametros" class="kv-list"></ul>
+          </div>
+          <div>
+            <h4>Clústeres K-Means (k = 2, Instancia A) + Regla STPT</h4>
+            <div id="clusters-info" class="clusters-grid"></div>
+          </div>
         </div>
       </div>
 
@@ -111,7 +148,7 @@
         <article class="alt-card" id="card-alt-a">
           <div class="alt-card-head">
             <div>
-              <span class="alt-badge alt-a">Alternativa A</span>
+              <span class="alt-badge alt-a">Alternativa A · Instancia A</span>
               <h3 id="title-alt-a">Semilla —</h3>
             </div>
             <div class="cmax-box">
@@ -126,7 +163,7 @@
         <article class="alt-card" id="card-alt-b">
           <div class="alt-card-head">
             <div>
-              <span class="alt-badge alt-b">Alternativa B</span>
+              <span class="alt-badge alt-b">Alternativa B · Instancia B</span>
               <h3 id="title-alt-b">Semilla —</h3>
             </div>
             <div class="cmax-box">
@@ -139,7 +176,7 @@
         </article>
       </div>
 
-      <!-- Tablas detalladas de programación -->
+      <!-- Tablas detalladas de programación (con columna Fin tren alineada) -->
       <div class="tabs-bar">
         <button type="button" class="tab-btn active" data-table-tab="ambas">Ver Tablas A y B</button>
         <button type="button" class="tab-btn" data-table-tab="A">Solo Alternativa A</button>
@@ -147,7 +184,7 @@
       </div>
       <div id="contenedor-tablas-horarios" class="grid-two">
         <div class="subpanel" id="panel-tabla-a">
-          <h3>Programación Detallada — Alternativa A</h3>
+          <h3>Programación Detallada — Alternativa A (Instancia A)</h3>
           <div class="table-wrap">
             <table id="tabla-horario-a">
               <thead>
@@ -159,7 +196,7 @@
                   <th>Fin</th>
                   <th>Duración</th>
                   <th>Espera</th>
-                  <th>Fin Tren</th>
+                  <th>Fin tren</th>
                   <th>Cmax</th>
                 </tr>
               </thead>
@@ -168,7 +205,7 @@
           </div>
         </div>
         <div class="subpanel" id="panel-tabla-b">
-          <h3>Programación Detallada — Alternativa B</h3>
+          <h3>Programación Detallada — Alternativa B (Instancia B)</h3>
           <div class="table-wrap">
             <table id="tabla-horario-b">
               <thead>
@@ -180,7 +217,7 @@
                   <th>Fin</th>
                   <th>Duración</th>
                   <th>Espera</th>
-                  <th>Fin Tren</th>
+                  <th>Fin tren</th>
                   <th>Cmax</th>
                 </tr>
               </thead>
@@ -191,13 +228,13 @@
       </div>
     </section>
 
-    <!-- SECCIÓN 2: DIAGRAMAS DE GANTT COMPARATIVOS -->
+    <!-- SECCIÓN 2: DIAGRAMAS DE GANTT COMPARATIVOS (SOLO SVG EN INTERFAZ) -->
     <section id="sec-gantt" class="card">
       <div class="card-header">
         <div>
           <h2>2. Diagramas de Gantt Comparativos (Horario A vs. Horario B)</h2>
           <p id="resumen-comparativo-texto" class="muted">
-            Comparación temporal de ocupación de tramos, esperas y makespan (Cmax).
+            Comparación temporal de ocupación de tramos, tiempos muertos (con límite Cmax) y makespan.
           </p>
         </div>
       </div>
@@ -212,10 +249,10 @@
     <section id="sec-rag" class="card">
       <div class="card-header">
         <div>
-          <h2>3. Consultas RAG-LLM (FAISS + API de Gemini)</h2>
+          <h2>3. Consultas RAG-LLM (FAISS directo sobre CSV/JSON + API de Gemini)</h2>
           <p class="muted">
-            Respuestas basadas estrictamente en los documentos indexados del corpus, con cita de fuente y sin
-            recomendaciones subjetivas.
+            Respuestas fundamentadas directamente en <code>datos/horario_A.csv</code>, <code>datos/horario_B.csv</code>
+            y <code>datos/horarios_resumen.json</code>, con cita exacta de fuente y sin recomendaciones subjetivas.
           </p>
         </div>
         <div id="corpus-badges" class="corpus-badges"></div>
@@ -226,25 +263,29 @@
         <button type="button" class="chip-btn" data-prompt="¿Cuál es la ruta de T1?">¿Cuál es la ruta de T1?</button>
         <button type="button" class="chip-btn" data-prompt="¿Qué horario termina antes y por cuántos minutos?">¿Qué
           horario termina antes y por cuántos minutos?</button>
+        <button type="button" class="chip-btn"
+          data-prompt="¿Cuáles son los tiempos muertos globales, por tramo (R1-R3) y por ruta de tren (T1-T5) de la Alternativa A y la Alternativa B?">Tiempos
+          muertos (global y por ruta)</button>
+        <button type="button" class="chip-btn"
+          data-prompt="¿En qué cambian los tiempos de los tramos entre la Instancia A y la Instancia B?">Diferencias
+          Instancia A vs B</button>
         <button type="button" class="chip-btn" data-prompt="¿Cuál es la demanda de pasajeros?">¿Cuál es la demanda de
           pasajeros?</button>
-        <button type="button" class="chip-btn"
-          data-prompt="¿Cómo funciona la inicialización K-Means y STPT del algoritmo KM-GA?">Inicialización K-Means +
-          STPT</button>
       </div>
 
       <div id="chat-messages" class="chat-box" aria-live="polite">
         <div class="msg msg-bot">
           <div class="msg-body">
-            Hola. Soy el asistente RAG-LLM ferroviario. Puedo responder preguntas sobre la red, rutas, tiempos, horarios
-            A y B y su comparativa usando únicamente el corpus cargado.
+            Hola. Soy el asistente RAG-LLM ferroviario. Consulto directamente los archivos CSV y JSON generados en
+            <code>datos/</code> para explicar las Instancias A y B, los horarios, el makespan y los tiempos muertos con
+            cita exacta de fuente.
           </div>
         </div>
       </div>
 
       <form id="chat-form" class="chat-form">
         <input type="text" id="chat-input"
-          placeholder="Escribe una consulta sobre la red, los trenes o los horarios A y B..." required />
+          placeholder="Escribe una consulta sobre las instancias, tiempos muertos o horarios A y B..." required />
         <button type="submit" id="btn-enviar-chat" class="btn btn-primary">Consultar</button>
       </form>
     </section>
@@ -278,7 +319,7 @@
 
         <div class="pref-obs-row">
           <input type="text" id="pref-observacion"
-            placeholder="Observación opcional (ej. menor espera en T2, mismo makespan, etc.)" />
+            placeholder="Observación opcional (ej. menor makespan, menores tiempos muertos en R3, etc.)" />
           <button type="submit" id="btn-guardar-pref" class="btn btn-accent">
             Guardar Preferencia
           </button>
@@ -308,7 +349,7 @@
   </main>
 
   <footer class="footer">
-    Prototipo Académico — Optimización Combinatoria KM-GA (R) + Integración RAG-LLM (Flask · FAISS · Gemini API)
+    Proyecto final ADA | Agosto - Diciembre 2026
   </footer>
 
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>

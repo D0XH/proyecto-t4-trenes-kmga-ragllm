@@ -757,3 +757,71 @@ tbody tr:hover {
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* Instancias A vs B diferenciadas y badges de variación */
+.instance-panel-a {
+  border-top: 3px solid #2563eb;
+}
+
+.instance-panel-b {
+  border-top: 3px solid #059669;
+}
+
+.instance-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.instance-head h3 {
+  margin: 0;
+}
+
+.config-strip {
+  margin-top: 1rem;
+}
+
+.cell-changed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 700;
+}
+
+.delta-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.08rem 0.32rem;
+  border-radius: 4px;
+}
+
+.delta-up {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.delta-down {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.tfoot-summary td {
+  background: #eef2f7;
+  border-top: 2px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.legend-dead {
+  background: repeating-linear-gradient(
+    45deg,
+    #f1f5f9,
+    #f1f5f9 3px,
+    #cbd5e1 3px,
+    #cbd5e1 5px
+  );
+  border: 1px dashed #64748b !important;
+}

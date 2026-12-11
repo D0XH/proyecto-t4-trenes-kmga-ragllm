@@ -18,6 +18,7 @@ if SRC_DIR not in sys.path:
 
 from LLM.base_llm import (  # noqa: E402
     DEFAULT_CORPUS_DIR,
+    DEFAULT_DATOS_DIR,
     DEFAULT_FAISS_DIR,
     MODELOS_PREFERIDOS,
     configurar_api_gemini,
@@ -29,7 +30,7 @@ from LLM.base_llm import (  # noqa: E402
 )
 
 R_SCRIPT_PATH = os.path.join(PROJECT_ROOT, "r_engine", "km_ga_trenes.R")
-DATOS_DIR = os.path.join(PROJECT_ROOT, "datos")
+DATOS_DIR = DEFAULT_DATOS_DIR
 RESUMEN_JSON_PATH = os.path.join(DATOS_DIR, "horarios_resumen.json")
 PREFERENCIAS_CSV_PATH = os.path.join(PROJECT_ROOT, "preferencias_usuario.csv")
 
@@ -60,7 +61,7 @@ _ARCHIVOS_INDEXADOS: List[str] = []
 
 
 def ejecutar_motor_r(semilla_a: int = 123, semilla_b: int = 456) -> subprocess.CompletedProcess:
-    """Ejecuta el motor KM-GA en R para generar Horario A, Horario B, CSVs, JSON, MD y Gantts."""
+    """Ejecuta el motor en R para generar Horario A (Instancia A), Horario B (Instancia B), CSVs, JSON y Gantts."""
     if not os.path.isfile(R_SCRIPT_PATH):
         raise FileNotFoundError(f"No se encontró el script R en {R_SCRIPT_PATH}")
 
@@ -96,19 +97,31 @@ def cargar_resumen_horarios() -> Dict[str, Any]:
 
 
 def inicializar_sistema(forzar_r: bool = False, forzar_faiss: bool = False) -> None:
-    """Asegura horarios generados en R e índice FAISS actualizado."""
+    """Asegura CSV/JSON generados en R e índice FAISS actualizado leyendo datos/ directamente."""
     global _VECTORSTORE, _EMBEDDING_MODEL, _ARCHIVOS_INDEXADOS
 
     requiere_r = forzar_r or any(
         not os.path.isfile(p)
         for p in [
             RESUMEN_JSON_PATH,
-            os.path.join(DEFAULT_CORPUS_DIR, "horario_A.md"),
-            os.path.join(DEFAULT_CORPUS_DIR, "horario_B.md"),
-            os.path.join(DEFAULT_CORPUS_DIR, "comparativa_horarios.md"),
+            os.path.join(DATOS_DIR, "horario_A.csv"),
+            os.path.join(DATOS_DIR, "horario_B.csv"),
             os.path.join(SRC_DIR, "static", "images", "gantt_comparativo.png"),
         ]
     )
+
+    # Si el JSON es de una versión anterior (sin instancia_B o tiempos_muertos), regenerar automáticamente
+    if not requiere_r:
+        try:
+            res_actual = cargar_resumen_horarios()
+            if (
+                "instancia_B" not in res_actual
+                or "tiempos_muertos" not in res_actual.get("alternativa_A", {})
+                or "tiempos_por_ruta_tren" not in res_actual.get("alternativa_A", {})
+            ):
+                requiere_r = True
+        except Exception:
+            requiere_r = True
 
     with _LOCK:
         if requiere_r:
@@ -120,11 +133,13 @@ def inicializar_sistema(forzar_r: bool = False, forzar_faiss: bool = False) -> N
                 _VECTORSTORE, _EMBEDDING_MODEL, _ARCHIVOS_INDEXADOS = construir_base_desde_corpus(
                     corpus_dir=DEFAULT_CORPUS_DIR,
                     faiss_dir=DEFAULT_FAISS_DIR,
+                    datos_dir=DATOS_DIR,
                 )
             else:
                 _VECTORSTORE, _EMBEDDING_MODEL, _ARCHIVOS_INDEXADOS = cargar_base_conocimiento(
                     corpus_dir=DEFAULT_CORPUS_DIR,
                     faiss_dir=DEFAULT_FAISS_DIR,
+                    datos_dir=DATOS_DIR,
                 )
 
 
@@ -197,7 +212,7 @@ def api_estado():
         return jsonify({
             "ok": True,
             "resumen": resumen,
-            "documentos_corpus": listar_documentos_corpus(DEFAULT_CORPUS_DIR),
+            "documentos_corpus": listar_documentos_corpus(DEFAULT_CORPUS_DIR, DATOS_DIR),
             "archivos_indexados": _ARCHIVOS_INDEXADOS,
             "gemini": {
                 "api_key_configurada": api_ok,
@@ -232,16 +247,17 @@ def api_ejecutar_kmga():
             _VECTORSTORE, _EMBEDDING_MODEL, _ARCHIVOS_INDEXADOS = construir_base_desde_corpus(
                 corpus_dir=DEFAULT_CORPUS_DIR,
                 faiss_dir=DEFAULT_FAISS_DIR,
+                datos_dir=DATOS_DIR,
             )
 
         resumen = cargar_resumen_horarios()
         ts = int(time.time() * 1000)
         return jsonify({
             "ok": True,
-            "mensaje": "Horarios A y B regenerados en R y reindexados en FAISS.",
+            "mensaje": "Horarios A y B regenerados en R y reindexados en FAISS desde datos/ (CSV y JSON).",
             "log_r": proc.stdout.strip(),
             "resumen": resumen,
-            "documentos_corpus": listar_documentos_corpus(DEFAULT_CORPUS_DIR),
+            "documentos_corpus": listar_documentos_corpus(DEFAULT_CORPUS_DIR, DATOS_DIR),
             "gantt_urls": {
                 "comparativo": f"/static/images/gantt_comparativo.png?t={ts}",
                 "alternativa_A": f"/static/images/gantt_A.png?t={ts}",

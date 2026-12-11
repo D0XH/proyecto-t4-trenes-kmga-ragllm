@@ -1,5 +1,5 @@
 {
-  "generado_en": "2026-12-09 21:16:18",
+  "generado_en": "2026-12-10 22:55:45",
   "parametros_kmga": {
     "N": 20,
     "G": 50,
@@ -32,12 +32,26 @@
         }
       }
     ],
-    "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)"
+    "configuracion": "Alt A: KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A | Alt B: GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+    "configuracion_A": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+    "configuracion_B": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B"
   },
   "red": {
     "descripcion": "Estación A — R1 — Estación B — R2 — Estación C — R3 — Estación D",
+    "regla_via_unica": "Cada tramo (R1, R2, R3) es de vía única bidireccional con capacidad unitaria: máximo 1 tren simultáneo por tramo (0 traslapes).",
     "estaciones": ["Estación A", "Estación B", "Estación C", "Estación D"],
     "tramos": ["R1", "R2", "R3"]
+  },
+  "definicion_metricas": {
+    "makespan": "Tiempo transcurrido desde t = 0 hasta que termina su último tramo el último tren de la red (Cmax).",
+    "fin_tren": "Minuto exacto en el que cada tren completa el último tramo de su recorrido.",
+    "tiempos_muertos": "Suma de todos los minutos dentro del intervalo [0, Cmax] en los que cada tramo (R1, R2, R3) no está siendo recorrido por ningún tren: sum_r (Cmax - ocupacion_total_tramo_r)."
+  },
+  "supuestos_y_limitaciones": {
+    "disponibilidad_inicial": "Todos los trenes (T1-T5) están disponibles desde t = 0.",
+    "espera_estaciones": "Se permite esperar en las estaciones sin límite de capacidad ni penalización energética.",
+    "datos_no_modelados": ["No se dispone de información ni se modela demanda real de pasajeros, ocupación de vagones o boletaje.", "No se modelan costos operativos, tarifas, ingresos ni prioridades comerciales.", "No se modelan tiempos de seguridad adicionales (headways), señalización, asignación de andenes, clima ni mantenimiento."],
+    "alcance": "Prototipo académico de optimización combinatoria (KM-GA/GA en R) y consulta documental RAG-LLM; no es un modelo operativo ferroviario real ni emite recomendaciones subjetivas."
   },
   "instancia": [
     {
@@ -49,8 +63,7 @@
       "R1": 10,
       "R2": 8,
       "R3": 12,
-      "tiempo_total": 30,
-      "_row": "T1"
+      "tiempo_total": 30
     },
     {
       "tren": "T2",
@@ -61,8 +74,7 @@
       "R1": 0,
       "R2": 9,
       "R3": 7,
-      "tiempo_total": 16,
-      "_row": "T2"
+      "tiempo_total": 16
     },
     {
       "tren": "T3",
@@ -73,8 +85,7 @@
       "R1": 11,
       "R2": 7,
       "R3": 10,
-      "tiempo_total": 28,
-      "_row": "T3"
+      "tiempo_total": 28
     },
     {
       "tren": "T4",
@@ -85,8 +96,7 @@
       "R1": 14,
       "R2": 10,
       "R3": 0,
-      "tiempo_total": 24,
-      "_row": "T4"
+      "tiempo_total": 24
     },
     {
       "tren": "T5",
@@ -97,31 +107,281 @@
       "R1": 9,
       "R2": 6,
       "R3": 0,
-      "tiempo_total": 15,
-      "_row": "T5"
+      "tiempo_total": 15
     }
   ],
+  "instancia_A": [
+    {
+      "tren": "T1",
+      "ruta": "Expreso A -> D",
+      "sentido": "A -> D",
+      "secuencia_ops": "1, 2, 3",
+      "secuencia_tramos": "R1 -> R2 -> R3",
+      "R1": 10,
+      "R2": 8,
+      "R3": 12,
+      "tiempo_total": 30
+    },
+    {
+      "tren": "T2",
+      "ruta": "Local B -> D",
+      "sentido": "B -> D",
+      "secuencia_ops": "2, 3, 0",
+      "secuencia_tramos": "R2 -> R3",
+      "R1": 0,
+      "R2": 9,
+      "R3": 7,
+      "tiempo_total": 16
+    },
+    {
+      "tren": "T3",
+      "ruta": "Expreso D -> A (contraflujo)",
+      "sentido": "D -> A (contraflujo)",
+      "secuencia_ops": "3, 2, 1",
+      "secuencia_tramos": "R3 -> R2 -> R1",
+      "R1": 11,
+      "R2": 7,
+      "R3": 10,
+      "tiempo_total": 28
+    },
+    {
+      "tren": "T4",
+      "ruta": "Carga A -> C",
+      "sentido": "A -> C",
+      "secuencia_ops": "1, 2, 0",
+      "secuencia_tramos": "R1 -> R2",
+      "R1": 14,
+      "R2": 10,
+      "R3": 0,
+      "tiempo_total": 24
+    },
+    {
+      "tren": "T5",
+      "ruta": "Local C -> A (contraflujo)",
+      "sentido": "C -> A (contraflujo)",
+      "secuencia_ops": "2, 1, 0",
+      "secuencia_tramos": "R2 -> R1",
+      "R1": 9,
+      "R2": 6,
+      "R3": 0,
+      "tiempo_total": 15
+    }
+  ],
+  "instancia_B": [
+    {
+      "tren": "T1",
+      "ruta": "Expreso A -> D",
+      "sentido": "A -> D",
+      "secuencia_ops": "1, 2, 3",
+      "secuencia_tramos": "R1 -> R2 -> R3",
+      "R1": 11,
+      "R2": 7,
+      "R3": 11,
+      "tiempo_total": 29,
+      "delta_R1": 1,
+      "delta_R2": -1,
+      "delta_R3": -1,
+      "delta_total": -1
+    },
+    {
+      "tren": "T2",
+      "ruta": "Local B -> D",
+      "sentido": "B -> D",
+      "secuencia_ops": "2, 3, 0",
+      "secuencia_tramos": "R2 -> R3",
+      "R1": 0,
+      "R2": 10,
+      "R3": 8,
+      "tiempo_total": 18,
+      "delta_R1": 0,
+      "delta_R2": 1,
+      "delta_R3": 1,
+      "delta_total": 2
+    },
+    {
+      "tren": "T3",
+      "ruta": "Expreso D -> A (contraflujo)",
+      "sentido": "D -> A (contraflujo)",
+      "secuencia_ops": "3, 2, 1",
+      "secuencia_tramos": "R3 -> R2 -> R1",
+      "R1": 12,
+      "R2": 8,
+      "R3": 9,
+      "tiempo_total": 29,
+      "delta_R1": 1,
+      "delta_R2": 1,
+      "delta_R3": -1,
+      "delta_total": 1
+    },
+    {
+      "tren": "T4",
+      "ruta": "Carga A -> C",
+      "sentido": "A -> C",
+      "secuencia_ops": "1, 2, 0",
+      "secuencia_tramos": "R1 -> R2",
+      "R1": 15,
+      "R2": 11,
+      "R3": 0,
+      "tiempo_total": 26,
+      "delta_R1": 1,
+      "delta_R2": 1,
+      "delta_R3": 0,
+      "delta_total": 2
+    },
+    {
+      "tren": "T5",
+      "ruta": "Local C -> A (contraflujo)",
+      "sentido": "C -> A (contraflujo)",
+      "secuencia_ops": "2, 1, 0",
+      "secuencia_tramos": "R2 -> R1",
+      "R1": 10,
+      "R2": 6,
+      "R3": 0,
+      "tiempo_total": 16,
+      "delta_R1": 1,
+      "delta_R2": 0,
+      "delta_R3": 0,
+      "delta_total": 1
+    }
+  ],
+  "carga_tramos": {
+    "instancia_A": {
+      "R1": 44,
+      "R2": 40,
+      "R3": 29,
+      "total": 113
+    },
+    "instancia_B": {
+      "R1": 48,
+      "R2": 42,
+      "R3": 28,
+      "total": 118
+    }
+  },
   "control_semillas": {
     "semilla_A": 123,
-    "semilla_solicitada_B": 557,
-    "semilla_final_B": 557,
-    "semillas_intentadas_B": 557,
+    "semilla_solicitada_B": 456,
+    "semilla_final_B": 456,
+    "semillas_intentadas_B": 456,
     "horarios_distintos": true
   },
   "comparativa": {
     "makespan_A": 44,
-    "makespan_B": 44,
-    "diferencia_makespan": 0,
-    "horario_mas_corto": "EMPATE"
+    "makespan_B": 48,
+    "diferencia_makespan": 4,
+    "horario_mas_corto": "A",
+    "tiempos_muertos_A": 19,
+    "tiempos_muertos_B": 26,
+    "diferencia_tiempos_muertos": 7,
+    "menor_tiempos_muertos": "A",
+    "tiempos_muertos_por_tramo_A": {
+      "R1": 0,
+      "R2": 4,
+      "R3": 15
+    },
+    "tiempos_muertos_por_tramo_B": {
+      "R1": 0,
+      "R2": 6,
+      "R3": 20
+    }
   },
   "alternativa_A": {
     "id": "ALT-A-S123",
     "alternativa": "A",
+    "instancia_nombre": "Instancia A",
     "semilla": 123,
-    "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-    "tiempo_ejecucion": 13.608,
+    "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+    "tiempo_ejecucion": 15.102,
     "makespan": 44,
-    "espera_total": 61,
+    "tiempos_muertos": 19,
+    "tiempos_muertos_por_tramo": {
+      "R1": 0,
+      "R2": 4,
+      "R3": 15
+    },
+    "intervalos_muertos_por_tramo": {
+      "R1": [],
+      "R2": [
+        {
+          "tramo": "R2",
+          "inicio": 40,
+          "fin": 44,
+          "duracion": 4
+        }
+      ],
+      "R3": [
+        {
+          "tramo": "R3",
+          "inicio": 10,
+          "fin": 15,
+          "duracion": 5
+        },
+        {
+          "tramo": "R3",
+          "inicio": 22,
+          "fin": 23,
+          "duracion": 1
+        },
+        {
+          "tramo": "R3",
+          "inicio": 35,
+          "fin": 44,
+          "duracion": 9
+        }
+      ]
+    },
+    "tiempos_por_ruta_tren": {
+      "T1": {
+        "tren": "T1",
+        "ruta": "Expreso A -> D",
+        "sentido": "A -> D",
+        "tramos_ruta": "R1 -> R2 -> R3",
+        "duracion_efectiva": 30,
+        "espera_en_estaciones": 5,
+        "fin_tren": 35,
+        "tiempo_muerto_tren_hasta_cmax": 14
+      },
+      "T2": {
+        "tren": "T2",
+        "ruta": "Local B -> D",
+        "sentido": "B -> D",
+        "tramos_ruta": "R2 -> R3",
+        "duracion_efectiva": 16,
+        "espera_en_estaciones": 6,
+        "fin_tren": 22,
+        "tiempo_muerto_tren_hasta_cmax": 28
+      },
+      "T3": {
+        "tren": "T3",
+        "ruta": "Expreso D -> A (contraflujo)",
+        "sentido": "D -> A (contraflujo)",
+        "tramos_ruta": "R3 -> R2 -> R1",
+        "duracion_efectiva": 28,
+        "espera_en_estaciones": 16,
+        "fin_tren": 44,
+        "tiempo_muerto_tren_hasta_cmax": 16
+      },
+      "T4": {
+        "tren": "T4",
+        "ruta": "Carga A -> C",
+        "sentido": "A -> C",
+        "tramos_ruta": "R1 -> R2",
+        "duracion_efectiva": 24,
+        "espera_en_estaciones": 16,
+        "fin_tren": 40,
+        "tiempo_muerto_tren_hasta_cmax": 20
+      },
+      "T5": {
+        "tren": "T5",
+        "ruta": "Local C -> A (contraflujo)",
+        "sentido": "C -> A (contraflujo)",
+        "tramos_ruta": "R2 -> R1",
+        "duracion_efectiva": 15,
+        "espera_en_estaciones": 18,
+        "fin_tren": 33,
+        "tiempo_muerto_tren_hasta_cmax": 29
+      }
+    },
     "tm_final": {
       "R1": 44,
       "R2": 40,
@@ -147,6 +407,7 @@
     "operaciones": [
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T1",
         "tramo": "R1",
         "inicio": 0,
@@ -155,12 +416,15 @@
         "espera_tren": 0,
         "fin_tren": 35,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 0,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T5",
         "tramo": "R2",
         "inicio": 0,
@@ -169,12 +433,15 @@
         "espera_tren": 0,
         "fin_tren": 33,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 4,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T3",
         "tramo": "R3",
         "inicio": 0,
@@ -183,12 +450,15 @@
         "espera_tren": 0,
         "fin_tren": 44,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 15,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T2",
         "tramo": "R2",
         "inicio": 6,
@@ -197,12 +467,15 @@
         "espera_tren": 6,
         "fin_tren": 22,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 4,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T4",
         "tramo": "R1",
         "inicio": 10,
@@ -211,12 +484,15 @@
         "espera_tren": 10,
         "fin_tren": 40,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 0,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T1",
         "tramo": "R2",
         "inicio": 15,
@@ -225,12 +501,15 @@
         "espera_tren": 5,
         "fin_tren": 35,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 4,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T2",
         "tramo": "R3",
         "inicio": 15,
@@ -239,12 +518,15 @@
         "espera_tren": 0,
         "fin_tren": 22,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 15,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T3",
         "tramo": "R2",
         "inicio": 23,
@@ -253,12 +535,15 @@
         "espera_tren": 13,
         "fin_tren": 44,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 4,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T1",
         "tramo": "R3",
         "inicio": 23,
@@ -267,12 +552,15 @@
         "espera_tren": 0,
         "fin_tren": 35,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 15,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T5",
         "tramo": "R1",
         "inicio": 24,
@@ -281,12 +569,15 @@
         "espera_tren": 18,
         "fin_tren": 33,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 0,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T4",
         "tramo": "R2",
         "inicio": 30,
@@ -295,12 +586,15 @@
         "espera_tren": 6,
         "fin_tren": 40,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 4,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       },
       {
         "alternativa": "A",
+        "instancia": "Instancia A",
         "tren": "T3",
         "tramo": "R1",
         "inicio": 33,
@@ -309,31 +603,122 @@
         "espera_tren": 3,
         "fin_tren": 44,
         "makespan": 44,
+        "tiempos_muertos": 19,
+        "tiempos_muertos_tramo": 0,
         "semilla": 123,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 13.608
+        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means) sobre Instancia A",
+        "tiempo_ejecucion": 15.102
       }
     ]
   },
   "alternativa_B": {
-    "id": "ALT-B-S557",
+    "id": "ALT-B-S456",
     "alternativa": "B",
-    "semilla": 557,
-    "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-    "tiempo_ejecucion": 12.898,
-    "makespan": 44,
-    "espera_total": 67,
+    "instancia_nombre": "Instancia B",
+    "semilla": 456,
+    "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+    "tiempo_ejecucion": 14.925,
+    "makespan": 48,
+    "tiempos_muertos": 26,
+    "tiempos_muertos_por_tramo": {
+      "R1": 0,
+      "R2": 6,
+      "R3": 20
+    },
+    "intervalos_muertos_por_tramo": {
+      "R1": [],
+      "R2": [
+        {
+          "tramo": "R2",
+          "inicio": 6,
+          "fin": 9,
+          "duracion": 3
+        },
+        {
+          "tramo": "R2",
+          "inicio": 45,
+          "fin": 48,
+          "duracion": 3
+        }
+      ],
+      "R3": [
+        {
+          "tramo": "R3",
+          "inicio": 9,
+          "fin": 27,
+          "duracion": 18
+        },
+        {
+          "tramo": "R3",
+          "inicio": 46,
+          "fin": 48,
+          "duracion": 2
+        }
+      ]
+    },
+    "tiempos_por_ruta_tren": {
+      "T1": {
+        "tren": "T1",
+        "ruta": "Expreso A -> D",
+        "sentido": "A -> D",
+        "tramos_ruta": "R1 -> R2 -> R3",
+        "duracion_efectiva": 29,
+        "espera_en_estaciones": 17,
+        "fin_tren": 46,
+        "tiempo_muerto_tren_hasta_cmax": 19
+      },
+      "T2": {
+        "tren": "T2",
+        "ruta": "Local B -> D",
+        "sentido": "B -> D",
+        "tramos_ruta": "R2 -> R3",
+        "duracion_efectiva": 18,
+        "espera_en_estaciones": 17,
+        "fin_tren": 35,
+        "tiempo_muerto_tren_hasta_cmax": 30
+      },
+      "T3": {
+        "tren": "T3",
+        "ruta": "Expreso D -> A (contraflujo)",
+        "sentido": "D -> A (contraflujo)",
+        "tramos_ruta": "R3 -> R2 -> R1",
+        "duracion_efectiva": 29,
+        "espera_en_estaciones": 19,
+        "fin_tren": 48,
+        "tiempo_muerto_tren_hasta_cmax": 19
+      },
+      "T4": {
+        "tren": "T4",
+        "ruta": "Carga A -> C",
+        "sentido": "A -> C",
+        "tramos_ruta": "R1 -> R2",
+        "duracion_efectiva": 26,
+        "espera_en_estaciones": 19,
+        "fin_tren": 45,
+        "tiempo_muerto_tren_hasta_cmax": 22
+      },
+      "T5": {
+        "tren": "T5",
+        "ruta": "Local C -> A (contraflujo)",
+        "sentido": "C -> A (contraflujo)",
+        "tramos_ruta": "R2 -> R1",
+        "duracion_efectiva": 16,
+        "espera_en_estaciones": 20,
+        "fin_tren": 36,
+        "tiempo_muerto_tren_hasta_cmax": 32
+      }
+    },
     "tm_final": {
-      "R1": 44,
-      "R2": 42,
-      "R3": 44
+      "R1": 48,
+      "R2": 45,
+      "R3": 46
     },
     "tj_final": {
-      "T1": 44,
-      "T2": 17,
-      "T3": 44,
-      "T4": 42,
-      "T5": 33
+      "T1": 46,
+      "T2": 35,
+      "T3": 48,
+      "T4": 45,
+      "T5": 36
     },
     "validacion": {
       "valido": true,
@@ -341,178 +726,214 @@
       "duraciones_ok": true,
       "sin_traslapes_ok": true,
       "makespan_ok": true,
-      "makespan_verificado": 44,
+      "makespan_verificado": 48,
       "total_operaciones": 12,
       "errores": []
     },
     "operaciones": [
       {
         "alternativa": "B",
+        "instancia": "Instancia B",
         "tren": "T4",
         "tramo": "R1",
         "inicio": 0,
-        "fin": 14,
-        "duracion": 14,
+        "fin": 15,
+        "duracion": 15,
         "espera_tren": 0,
-        "fin_tren": 42,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
+        "fin_tren": 45,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 0,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
       },
       {
         "alternativa": "B",
-        "tren": "T2",
+        "instancia": "Instancia B",
+        "tren": "T5",
         "tramo": "R2",
+        "inicio": 0,
+        "fin": 6,
+        "duracion": 6,
+        "espera_tren": 0,
+        "fin_tren": 36,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 6,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
+      },
+      {
+        "alternativa": "B",
+        "instancia": "Instancia B",
+        "tren": "T3",
+        "tramo": "R3",
         "inicio": 0,
         "fin": 9,
         "duracion": 9,
         "espera_tren": 0,
-        "fin_tren": 17,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
+        "fin_tren": 48,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 20,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
       },
       {
         "alternativa": "B",
+        "instancia": "Instancia B",
         "tren": "T3",
-        "tramo": "R3",
-        "inicio": 0,
-        "fin": 10,
-        "duracion": 10,
-        "espera_tren": 0,
-        "fin_tren": 44,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
-      },
-      {
-        "alternativa": "B",
-        "tren": "T5",
         "tramo": "R2",
         "inicio": 9,
-        "fin": 15,
-        "duracion": 6,
-        "espera_tren": 9,
-        "fin_tren": 33,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
-      },
-      {
-        "alternativa": "B",
-        "tren": "T2",
-        "tramo": "R3",
-        "inicio": 10,
         "fin": 17,
-        "duracion": 7,
-        "espera_tren": 1,
-        "fin_tren": 17,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
-      },
-      {
-        "alternativa": "B",
-        "tren": "T1",
-        "tramo": "R1",
-        "inicio": 14,
-        "fin": 24,
-        "duracion": 10,
-        "espera_tren": 14,
-        "fin_tren": 44,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
-      },
-      {
-        "alternativa": "B",
-        "tren": "T3",
-        "tramo": "R2",
-        "inicio": 15,
-        "fin": 22,
-        "duracion": 7,
-        "espera_tren": 5,
-        "fin_tren": 44,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
-      },
-      {
-        "alternativa": "B",
-        "tren": "T5",
-        "tramo": "R1",
-        "inicio": 24,
-        "fin": 33,
-        "duracion": 9,
-        "espera_tren": 9,
-        "fin_tren": 33,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
-      },
-      {
-        "alternativa": "B",
-        "tren": "T1",
-        "tramo": "R2",
-        "inicio": 24,
-        "fin": 32,
         "duracion": 8,
         "espera_tren": 0,
-        "fin_tren": 44,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
+        "fin_tren": 48,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 6,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
       },
       {
         "alternativa": "B",
+        "instancia": "Instancia B",
+        "tren": "T1",
+        "tramo": "R1",
+        "inicio": 15,
+        "fin": 26,
+        "duracion": 11,
+        "espera_tren": 15,
+        "fin_tren": 46,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 0,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
+      },
+      {
+        "alternativa": "B",
+        "instancia": "Instancia B",
+        "tren": "T2",
+        "tramo": "R2",
+        "inicio": 17,
+        "fin": 27,
+        "duracion": 10,
+        "espera_tren": 17,
+        "fin_tren": 35,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 6,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
+      },
+      {
+        "alternativa": "B",
+        "instancia": "Instancia B",
+        "tren": "T5",
+        "tramo": "R1",
+        "inicio": 26,
+        "fin": 36,
+        "duracion": 10,
+        "espera_tren": 20,
+        "fin_tren": 36,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 0,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
+      },
+      {
+        "alternativa": "B",
+        "instancia": "Instancia B",
+        "tren": "T1",
+        "tramo": "R2",
+        "inicio": 27,
+        "fin": 34,
+        "duracion": 7,
+        "espera_tren": 1,
+        "fin_tren": 46,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 6,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
+      },
+      {
+        "alternativa": "B",
+        "instancia": "Instancia B",
+        "tren": "T2",
+        "tramo": "R3",
+        "inicio": 27,
+        "fin": 35,
+        "duracion": 8,
+        "espera_tren": 0,
+        "fin_tren": 35,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 20,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
+      },
+      {
+        "alternativa": "B",
+        "instancia": "Instancia B",
         "tren": "T4",
         "tramo": "R2",
-        "inicio": 32,
-        "fin": 42,
-        "duracion": 10,
-        "espera_tren": 18,
-        "fin_tren": 42,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
+        "inicio": 34,
+        "fin": 45,
+        "duracion": 11,
+        "espera_tren": 19,
+        "fin_tren": 45,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 6,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
       },
       {
         "alternativa": "B",
+        "instancia": "Instancia B",
         "tren": "T1",
         "tramo": "R3",
-        "inicio": 32,
-        "fin": 44,
-        "duracion": 12,
-        "espera_tren": 0,
-        "fin_tren": 44,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
+        "inicio": 35,
+        "fin": 46,
+        "duracion": 11,
+        "espera_tren": 1,
+        "fin_tren": 46,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 20,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
       },
       {
         "alternativa": "B",
+        "instancia": "Instancia B",
         "tren": "T3",
         "tramo": "R1",
-        "inicio": 33,
-        "fin": 44,
-        "duracion": 11,
-        "espera_tren": 11,
-        "fin_tren": 44,
-        "makespan": 44,
-        "semilla": 557,
-        "configuracion": "KM-GA: Tiempo de procesamiento + STPT, k=2 (60% aleatorio / 40% K-Means)",
-        "tiempo_ejecucion": 12.898
+        "inicio": 36,
+        "fin": 48,
+        "duracion": 12,
+        "espera_tren": 19,
+        "fin_tren": 48,
+        "makespan": 48,
+        "tiempos_muertos": 26,
+        "tiempos_muertos_tramo": 0,
+        "semilla": 456,
+        "configuracion": "GA Base: 100% población inicial aleatoria (sin K-Means) sobre Instancia B",
+        "tiempo_ejecucion": 14.925
       }
     ]
   }

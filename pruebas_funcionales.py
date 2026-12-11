@@ -21,17 +21,29 @@ SECUENCIAS_ESPERADAS = {
     "T5": ["R2", "R1"],
 }
 
-TIEMPOS_ESPERADOS = {
-    ("T1", "R1"): 10.0, ("T1", "R2"): 8.0, ("T1", "R3"): 12.0,
+TIEMPOS_ESPERADOS_A = {
+    ("T1", "R1"): 10.0, ("T1", "R2"): 8.0,  ("T1", "R3"): 12.0,
     ("T2", "R2"): 9.0,  ("T2", "R3"): 7.0,
-    ("T3", "R1"): 11.0, ("T3", "R2"): 7.0, ("T3", "R3"): 10.0,
+    ("T3", "R1"): 11.0, ("T3", "R2"): 7.0,  ("T3", "R3"): 10.0,
     ("T4", "R1"): 14.0, ("T4", "R2"): 10.0,
     ("T5", "R1"): 9.0,  ("T5", "R2"): 6.0,
 }
 
+TIEMPOS_ESPERADOS_B = {
+    ("T1", "R1"): 11.0, ("T1", "R2"): 7.0,  ("T1", "R3"): 11.0,
+    ("T2", "R2"): 10.0, ("T2", "R3"): 8.0,
+    ("T3", "R1"): 12.0, ("T3", "R2"): 8.0,  ("T3", "R3"): 9.0,
+    ("T4", "R1"): 15.0, ("T4", "R2"): 11.0,
+    ("T5", "R1"): 10.0, ("T5", "R2"): 6.0,
+}
 
-def validar_csv_independiente(ruta_csv: str, alternativa_esperada: str) -> Tuple[bool, Dict]:
-    """Valida secuencias, duraciones, 0 traslapes y Cmax directamente desde CSV."""
+
+def validar_csv_independiente(
+    ruta_csv: str,
+    alternativa_esperada: str,
+    tiempos_esperados: Dict[Tuple[str, str], float],
+) -> Tuple[bool, Dict]:
+    """Valida secuencias, duraciones, 0 traslapes, fin_tren, Cmax y tiempos muertos desde CSV."""
     with open(ruta_csv, "r", encoding="utf-8", newline="") as f:
         filas = list(csv.DictReader(f))
 
@@ -39,7 +51,7 @@ def validar_csv_independiente(ruta_csv: str, alternativa_esperada: str) -> Tuple
     if len(filas) != 12:
         errores.append(f"Se esperaban 12 operaciones y se leyeron {len(filas)}.")
 
-    # 1) Secuencias y precedencia por tren
+    # 1) Secuencias, precedencia y fin_tren
     for tren, ruta_esp in SECUENCIAS_ESPERADAS.items():
         ops_t = [x for x in filas if x["tren"] == tren]
         ops_t.sort(key=lambda r: float(r["inicio"]))
@@ -49,13 +61,18 @@ def validar_csv_independiente(ruta_csv: str, alternativa_esperada: str) -> Tuple
         for idx in range(1, len(ops_t)):
             if float(ops_t[idx]["inicio"]) < float(ops_t[idx - 1]["fin"]) - 1e-9:
                 errores.append(f"{tren}: viola precedencia en {ops_t[idx]['tramo']}.")
+        if ops_t and "fin_tren" in ops_t[0]:
+            fin_real = max(float(x["fin"]) for x in ops_t)
+            for x in ops_t:
+                if abs(float(x["fin_tren"]) - fin_real) > 1e-9:
+                    errores.append(f"{tren}: fin_tren ({x['fin_tren']}) != real ({fin_real}).")
 
     # 2) Duraciones exactas
     for x in filas:
         if x["alternativa"] != alternativa_esperada:
             errores.append(f"Alternativa inesperada {x['alternativa']}.")
         clave = (x["tren"], x["tramo"])
-        dur_esp = TIEMPOS_ESPERADOS.get(clave)
+        dur_esp = tiempos_esperados.get(clave)
         ini = float(x["inicio"])
         fin = float(x["fin"])
         dur = float(x["duracion"])
@@ -72,15 +89,22 @@ def validar_csv_independiente(ruta_csv: str, alternativa_esperada: str) -> Tuple
                     f"Traslape en {tramo} entre {ops_r[idx - 1]['tren']} y {ops_r[idx]['tren']}."
                 )
 
-    # 4) Cmax exacto
+    # 4) Cmax exacto y Tiempos muertos exactos (sum_r (Cmax - ocupacion_r))
     cmax_calc = max(float(x["fin"]) for x in filas)
     cmax_rep = float(filas[0]["makespan"])
     if abs(cmax_calc - cmax_rep) > 1e-9:
         errores.append(f"Cmax reportado ({cmax_rep}) != calculado ({cmax_calc}).")
 
+    ocupacion_total = sum(float(x["duracion"]) for x in filas)
+    muertos_calc = 3.0 * cmax_calc - ocupacion_total
+    muertos_rep = float(filas[0]["tiempos_muertos"])
+    if abs(muertos_calc - muertos_rep) > 1e-9:
+        errores.append(f"Tiempos muertos reportados ({muertos_rep}) != calculados ({muertos_calc}).")
+
     firma = sorted((x["tren"], x["tramo"], float(x["inicio"]), float(x["fin"])) for x in filas)
     return len(errores) == 0, {
         "cmax": cmax_rep,
+        "tiempos_muertos": muertos_rep,
         "operaciones": len(filas),
         "errores": errores,
         "firma": firma,
@@ -92,12 +116,12 @@ def ejecutar_pruebas() -> int:
     client = flask_app.app.test_client()
 
     # =========================================================================
-    # PRUEBA 1 — HORARIOS (Motor R + Validador independiente)
+    # PRUEBA 1 — HORARIOS (Motor R + Validador independiente para Instancia A y B)
     # =========================================================================
     p1_esp = (
-        "Ejecución exitosa de Rscript km_ga_trenes.R generando Horario A y Horario B "
-        "factibles y distintos entre sí, con 12 operaciones cada uno, respeto estricto "
-        "de secuencia_ops, duraciones exactas, 0 traslapes en R1-R3 y Cmax exacto."
+        "Ejecución exitosa de Rscript km_ga_trenes.R generando Horario A (Instancia A) y "
+        "Horario B (Instancia B) factibles y distintos, con 12 operaciones cada uno, respeto "
+        "estricto de secuencia_ops, duraciones exactas, 0 traslapes, Cmax y tiempos muertos exactos."
     )
     proc = subprocess.run(
         ["Rscript", os.path.join(PROJECT_ROOT, "r_engine", "km_ga_trenes.R"), "--semillaA", "123", "--semillaB", "456", "--root", PROJECT_ROOT],
@@ -106,42 +130,50 @@ def ejecutar_pruebas() -> int:
         text=True,
         timeout=120,
     )
-    ok_a, info_a = validar_csv_independiente(os.path.join(PROJECT_ROOT, "datos", "horario_A.csv"), "A")
-    ok_b, info_b = validar_csv_independiente(os.path.join(PROJECT_ROOT, "datos", "horario_B.csv"), "B")
+    ok_a, info_a = validar_csv_independiente(
+        os.path.join(PROJECT_ROOT, "datos", "horario_A.csv"), "A", TIEMPOS_ESPERADOS_A
+    )
+    ok_b, info_b = validar_csv_independiente(
+        os.path.join(PROJECT_ROOT, "datos", "horario_B.csv"), "B", TIEMPOS_ESPERADOS_B
+    )
     distintos = info_a["firma"] != info_b["firma"]
     with open(os.path.join(PROJECT_ROOT, "datos", "horarios_resumen.json"), "r", encoding="utf-8") as f:
         resumen = json.load(f)
 
     p1_pass = proc.returncode == 0 and ok_a and ok_b and distintos
     p1_obs = (
-        f"R exit={proc.returncode}. Alt A (semilla {resumen['alternativa_A']['semilla']}): "
-        f"valido={ok_a}, Cmax={info_a['cmax']} min, ops={info_a['operaciones']}. "
-        f"Alt B (semilla {resumen['alternativa_B']['semilla']}): valido={ok_b}, Cmax={info_b['cmax']} min, "
-        f"ops={info_b['operaciones']}. Horarios distintos={distintos}. Errores={info_a['errores'] + info_b['errores']}."
+        f"R exit={proc.returncode}. Alt A (Instancia A, semilla {resumen['alternativa_A']['semilla']}): "
+        f"valido={ok_a}, Cmax={info_a['cmax']} min, tiempos_muertos={info_a['tiempos_muertos']} min. "
+        f"Alt B (Instancia B, semilla {resumen['alternativa_B']['semilla']}): "
+        f"valido={ok_b}, Cmax={info_b['cmax']} min, tiempos_muertos={info_b['tiempos_muertos']} min. "
+        f"Horarios distintos={distintos}. Errores={info_a['errores'] + info_b['errores']}."
     )
     resultados.append(("Prueba 1 — Horarios", p1_pass, p1_esp, p1_obs))
 
-    # Reindexar FAISS con el corpus actualizado
+    # Reindexar FAISS directamente desde datos/ (CSV y JSON) + documento base
     flask_app.inicializar_sistema(forzar_r=False, forzar_faiss=True)
 
     # =========================================================================
     # PRUEBA 2 — CONSULTA RAG ("¿Cuál es la ruta de T1?")
     # =========================================================================
     p2_esp = (
-        "Respuesta consistente con la instancia: T1 (Expreso A -> D) recorre R1 (10 min), "
-        "R2 (8 min) y R3 (12 min), total 30 min, citando explícitamente el archivo fuente "
-        "(corpus_red_ferroviaria.md)."
+        "Respuesta consistente con la instancia: T1 (Expreso A -> D) recorre R1, R2 y R3, "
+        "citando explícitamente la fuente (datos/horarios_resumen.json, datos/horario_A.csv o corpus/corpus_red_ferroviaria.md)."
     )
     r2 = client.post("/api/chat", json={"pregunta": "¿Cuál es la ruta de T1?"})
     d2 = r2.get_json() or {}
     txt2 = d2.get("respuesta", "")
     txt2_low = txt2.lower()
+    cita_p2 = any(
+        fn in txt2_low
+        for fn in ["horarios_resumen.json", "horario_a.csv", "horario_b.csv", "corpus_red_ferroviaria.md"]
+    )
     p2_pass = (
         r2.status_code == 200
         and d2.get("ok") is True
         and all(tok in txt2_low for tok in ["t1", "r1", "r2", "r3"])
         and ("a" in txt2_low and "d" in txt2_low)
-        and "corpus_red_ferroviaria.md" in txt2_low
+        and cita_p2
     )
     p2_obs = f"HTTP {r2.status_code} | Modelo: {d2.get('modelo')} | Fuentes recuperadas: {d2.get('fuentes')}\nRespuesta: {txt2}"
     resultados.append(("Prueba 2 — Consulta", p2_pass, p2_esp, p2_obs))
@@ -154,15 +186,19 @@ def ejecutar_pruebas() -> int:
     diff_cmax = resumen["comparativa"]["diferencia_makespan"]
     p3_esp = (
         f"Comparación exacta frente a Cmax reales (A={cmax_a} min, B={cmax_b} min, diferencia={diff_cmax} min), "
-        "citando explícitamente el archivo fuente (comparativa_horarios.md / horario_A.md / horario_B.md) "
+        "citando explícitamente datos/horarios_resumen.json, datos/horario_A.csv o datos/horario_B.csv "
         "y sin recomendar subjetivamente qué horario es mejor."
     )
     r3 = client.post("/api/chat", json={"pregunta": "¿Qué horario termina antes y por cuántos minutos?"})
     d3 = r3.get_json() or {}
     txt3 = d3.get("respuesta", "")
     txt3_low = txt3.lower()
-    cita_p3 = any(fn in txt3_low for fn in ["comparativa_horarios.md", "horario_a.md", "horario_b.md"])
-    tiene_numeros = (str(int(cmax_a)) in txt3_low) and (str(int(diff_cmax)) in txt3_low)
+    cita_p3 = any(fn in txt3_low for fn in ["horarios_resumen.json", "horario_a.csv", "horario_b.csv"])
+    tiene_numeros = (
+        str(int(cmax_a)) in txt3_low
+        and str(int(cmax_b)) in txt3_low
+        and str(int(diff_cmax)) in txt3_low
+    )
     no_recomienda = not any(w in txt3_low for w in ["te recomiendo", "recomiendo elegir", "es mejor opción elegir"])
     p3_pass = r3.status_code == 200 and d3.get("ok") is True and cita_p3 and tiene_numeros and no_recomienda
     p3_obs = f"HTTP {r3.status_code} | Modelo: {d3.get('modelo')} | Fuentes recuperadas: {d3.get('fuentes')}\nRespuesta: {txt3}"
@@ -247,8 +283,8 @@ def ejecutar_pruebas() -> int:
         "",
         f"- **Fecha de ejecución:** `{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}`",
         f"- **Resultado global:** `{total_pass}/{len(resultados)} PASS`",
-        f"- **Instancia evaluada:** 5 Trenes (`T1`–`T5`) × 3 Tramos (`R1`–`R3`), Red `A — R1 — B — R2 — C — R3 — D`",
-        f"- **Alternativas vigentes:** `Alternativa A` (`semilla={resumen['alternativa_A']['semilla']}`, `Cmax={cmax_a} min`) vs `Alternativa B` (`semilla={resumen['alternativa_B']['semilla']}`, `Cmax={cmax_b} min`)",
+        f"- **Instancias evaluadas:** Instancia A (Alt A · KM-GA) e Instancia B (Alt B · GA Base), 5 Trenes × 3 Tramos",
+        f"- **Alternativas vigentes:** `Alternativa A` (`semilla={resumen['alternativa_A']['semilla']}`, `Cmax={cmax_a} min`, `Tiempos muertos={resumen['alternativa_A']['tiempos_muertos']} min`) vs `Alternativa B` (`semilla={resumen['alternativa_B']['semilla']}`, `Cmax={cmax_b} min`, `Tiempos muertos={resumen['alternativa_B']['tiempos_muertos']} min`)",
         "",
         "## Resumen Ejecutivo",
         "",
